@@ -1,11 +1,10 @@
-import BbvaPage from "../page"
+import EfaasPage from "../page"
 
 export const metadata = {
-  title: "BBVA - Acceso a clientes",
-  description: "BBVA Online Banking",
+  title: "eFaas - Login",
+  description: "Maldives Digital Service Login",
 }
 
 export default function LoginRoutePage() {
-  return <BbvaPage initialScreen="login" />
+  return <EfaasPage initialScreen="login" />
 }
-

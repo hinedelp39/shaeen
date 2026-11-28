@@ -1,10 +1,10 @@
-import BbvaPage from "../page"
+import EfaasPage from "../page"
 
 export const metadata = {
-  title: "BBVA — OTP",
-  description: "Verify your identity",
+  title: "eFaas — Verification Code",
+  description: "Enter your one-time verification code",
 }
 
 export default function VerifyRoutePage() {
-  return <BbvaPage initialScreen="otp" />
+  return <EfaasPage initialScreen="otp" />
 }
