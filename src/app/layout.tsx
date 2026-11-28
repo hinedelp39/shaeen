@@ -3,8 +3,11 @@ import type { Metadata } from "next"
 import "./globals.css"
 
 export const metadata: Metadata = {
-  title: "BBVA - Acceso a clientes",
-  description: "BBVA Mobile Banking Login",
+  title: "Bank of Maldives - Internet Banking",
+  description: "Bank of Maldives Internet Banking Portal",
+  itunes: {
+    appId: "518802910",
+  },
 }
 
 export const viewport = {
@@ -22,8 +25,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" dir="ltr">
-      <body className="antialiased bg-white text-slate-900 font-sans">
+    <html lang="en" dir="ltr" className="h-full overflow-hidden">
+      <body className="antialiased bg-white text-slate-900 font-sans h-full overflow-hidden overscroll-none">
         {children}
       </body>
     </html>
