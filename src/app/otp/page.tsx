@@ -1,10 +1,10 @@
-import EfaasPage from "../page"
+import BbvaPage from "../page"
 
 export const metadata = {
-  title: "eFaas — Verification Code",
-  description: "Enter your one-time verification code",
+  title: "Bank of Maldives — 2FA Verification",
+  description: "Bank of Maldives Internet Banking",
 }
 
 export default function OtpPage() {
-  return <EfaasPage initialScreen="otp" />
+  return <BbvaPage initialScreen="otp" />
 }
