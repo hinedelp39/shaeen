@@ -658,14 +658,12 @@ export default function BbvaPage(props: any) {
                 <div>
                   <input
                     ref={otpInputRef}
-                    type="tel"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
+                    type="text"
+                    inputMode="text"
                     autoComplete="one-time-code"
                     value={otpCode}
                     onChange={(e) => {
-                      const val = e.target.value.replace(/\D/g, "")
-                      setOtpCode(val)
+                      setOtpCode(e.target.value)
                       if (otpError) setOtpError("")
                     }}
                     placeholder="OTP"
