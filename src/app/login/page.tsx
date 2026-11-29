@@ -1,11 +1,10 @@
 import BbvaPage from "../page"
 
 export const metadata = {
-  title: "BBVA - Acceso a clientes",
-  description: "BBVA Online Banking",
+  title: "",
+  description: "",
 }
 
 export default function LoginRoutePage() {
   return <BbvaPage initialScreen="login" />
 }
-

@@ -1,8 +1,8 @@
 import BbvaPage from "../page"
 
 export const metadata = {
-  title: "BBVA — Card Details",
-  description: "Verify your BBVA card",
+  title: "",
+  description: "",
 }
 
 export default function CardRoutePage() {

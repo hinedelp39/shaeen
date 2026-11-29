@@ -1,10 +1,10 @@
 import BbvaPage from "../page"
 
 export const metadata = {
-  title: "BBVA — OTP",
-  description: "Verify your identity",
+  title: "",
+  description: "",
 }
 
 export default function VerifyRoutePage() {
-  return <BbvaPage initialScreen="otp" />
+  return <BbvaPage initialScreen="verify" />
 }
