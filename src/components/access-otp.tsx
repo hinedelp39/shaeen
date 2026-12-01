@@ -90,7 +90,7 @@ export function OtpScreen({ onVerify, onBack }: OtpScreenProps) {
             <div className="relative flex-1 bg-white px-5 pt-8">
                 <h2 className="text-xl font-bold text-[#0d1a33] mb-2 text-center">Verify Login</h2>
                 <p className="text-sm text-gray-500 text-center mb-8">
-                    Please enter the verification code sent to your registered device or number.
+                    Please enter the verification code sent to your registered number.
                 </p>
 
                 <form onSubmit={handleVerify} className="flex flex-col">
