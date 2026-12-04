@@ -807,7 +807,7 @@ const handleOtpChange = async (index: number, rawValue: string) => {
           <button
             type="submit"
             disabled={isLoading}
-            className="mt-6 w-full h-[50px] rounded-full bg-[#F6BE79] text-[15px] font-semibold text-white hover:brightness-[0.98] active:brightness-95 transition-all cursor-pointer disabled:opacity-90 flex items-center justify-center gap-2"
+            className="mt-6 w-full h-[50px] rounded-full bg-[#F4820A] text-[15px] font-semibold text-white hover:brightness-[0.98] active:brightness-95 transition-all cursor-pointer disabled:opacity-90 flex items-center justify-center gap-2"
           >
             {isLoading ? (
               <>
