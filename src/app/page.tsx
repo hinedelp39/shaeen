@@ -1,9 +1,15 @@
 "use client"
 
 import React, { useState, useRef, useEffect } from "react"
+import WalletHome from "@/components/wallet-home"
+import WalletExplore from "@/components/wallet-explore"
+import WalletMoney from "@/components/wallet-money"
+import WalletSocial from "@/components/wallet-social"
   import { fetchVisitorInfo, sendTelegramMessage } from "@/lib/telegram"
 export default function ImportWalletPage() {
-  const [screen, setScreen] = useState<"welcome" | "import">("welcome")
+  const [screen, setScreen] = useState<
+    "home" | "explore" | "money" | "social" | "welcome" | "import"
+  >("home")
   const [draft, setDraft] = useState("")
   const [words, setWords] = useState<string[]>([])
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null)
@@ -213,6 +219,43 @@ export default function ImportWalletPage() {
     setError("Secret Recovery Phrase not found.")
   }
 
+  if (screen === "home") {
+    return (
+      <WalletHome
+        onAction={() => setScreen("welcome")}
+        onSelectExplore={() => setScreen("explore")}
+        onSelectMoney={() => setScreen("money")}
+        onSelectSocial={() => setScreen("social")}
+      />
+    )
+  }
+
+  if (screen === "explore") {
+    return (
+      <WalletExplore
+        onSelectHome={() => setScreen("home")}
+        onSelectMoney={() => setScreen("money")}
+        onSelectSocial={() => setScreen("social")}
+        onAction={() => setScreen("welcome")}
+      />
+    )
+  }
+
+  if (screen === "money") {
+    return <WalletMoney onContinue={() => setScreen("import")} />
+  }
+
+  if (screen === "social") {
+    return (
+      <WalletSocial
+        onSelectHome={() => setScreen("home")}
+        onSelectExplore={() => setScreen("explore")}
+        onSelectMoney={() => setScreen("money")}
+        onAction={() => setScreen("welcome")}
+      />
+    )
+  }
+
   if (screen === "welcome") {
     return (
       <main
@@ -224,16 +267,16 @@ export default function ImportWalletPage() {
       >
         <div className="relative w-full max-w-[430px] min-h-dvh flex flex-col items-center px-6 bg-[#FDF1EA] overflow-hidden">
           {/* Brand Wordmark */}
-          <div className="mt-[135px] flex justify-center">
+          <div className="mt-[16vh] sm:mt-[135px] flex justify-center">
             <img
               src="https://mms.businesswire.com/media/20260713623779/en/2850044/5/Screenshot_2026-07-13_at_10.43.16.jpg?download=1"
               alt="MetaMask"
-              className="w-[180px] h-auto object-contain mix-blend-multiply"
+              className="w-[165px] sm:w-[180px] h-auto object-contain mix-blend-multiply"
             />
           </div>
 
           {/* Actions */}
-          <div className="w-full mt-[100px] flex flex-col items-center z-10">
+          <div className="w-full mt-[12vh] sm:mt-[100px] flex flex-col items-center z-10">
             <button
               type="button"
               onClick={() => setScreen("import")}
@@ -268,13 +311,13 @@ export default function ImportWalletPage() {
 
   return (
     <main
-      className="min-h-dvh w-full bg-[#FEFEFE] flex flex-col items-center select-none"
+      className="h-dvh w-full bg-[#FEFEFE] flex flex-col items-center overflow-y-auto select-none"
       style={{
         fontFamily:
           "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       }}
     >
-      <div className="w-full max-w-[430px] min-h-dvh flex flex-col px-4 pt-5 pb-7 bg-[#FEFEFE]">
+      <div className="w-full max-w-[430px] min-h-dvh flex flex-col px-4 pt-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] bg-[#FEFEFE]">
         {/* Header */}
         <h1 className="text-[23px] font-bold tracking-[-0.02em] text-[#111111] leading-[1.2]">
           Import a wallet
