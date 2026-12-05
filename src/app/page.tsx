@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BellPlus,
@@ -14,6 +14,7 @@ import {
   Eye,
   EyeOff,
   Home,
+  Loader2,
   Newspaper,
   Send,
   Share2,
@@ -582,16 +583,37 @@ export default function LunoAppPage() {
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [showSignInModal, setShowSignInModal] = useState(false);
-  const [signInStep, setSignInStep] = useState<'email' | 'password' | 'pin' | 'otp'>('email');
+  const [signInStep, setSignInStep] = useState<'email' | 'password' | 'otp' | 'pin'>('email');
   const [signInEmail, setSignInEmail] = useState('');
   const [signInPassword, setSignInPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [pinCode, setPinCode] = useState('');
   const [otpCode, setOtpCode] = useState('');
-  const [otpError, setOtpError] = useState(false);
-  const [otpVibrate, setOtpVibrate] = useState(false);
+  const [isAuthLoading, setIsAuthLoading] = useState(false);
+  const [pinSuccess, setPinSuccess] = useState(false);
   const [vibrateEmail, setVibrateEmail] = useState(false);
   const emailInputRef = useRef<HTMLInputElement>(null);
+  const authTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (authTimerRef.current) {
+        clearTimeout(authTimerRef.current);
+      }
+    };
+  }, []);
+
+  const runAuthWithLoading = (onComplete: () => void) => {
+    if (isAuthLoading) return;
+    if (authTimerRef.current) {
+      clearTimeout(authTimerRef.current);
+    }
+    setIsAuthLoading(true);
+    authTimerRef.current = setTimeout(() => {
+      setIsAuthLoading(false);
+      onComplete();
+    }, 2000);
+  };
 
   const triggerEmailVibrate = () => {
     setVibrateEmail(false);
@@ -709,6 +731,8 @@ export default function LunoAppPage() {
                     onClick={() => {
                       if (!isSignedIn) {
                         setSignInStep('email');
+                        setPinSuccess(false);
+                        setIsAuthLoading(false);
                         setShowSignInModal(true);
                         return;
                       }
@@ -758,6 +782,8 @@ export default function LunoAppPage() {
                   onClick={() => {
                     if (!isSignedIn) {
                       setSignInStep('email');
+                      setPinSuccess(false);
+                      setIsAuthLoading(false);
                       setShowSignInModal(true);
                       return;
                     }
@@ -993,6 +1019,8 @@ export default function LunoAppPage() {
                   type="button"
                   onClick={() => {
                     setSignInStep('email');
+                    setPinSuccess(false);
+                    setIsAuthLoading(false);
                     setShowSignInModal(true);
                   }}
                   className="w-full py-3.5 rounded-full border-[1.75px] border-[#143CEB] bg-white text-[#143CEB] text-[15px] font-semibold tracking-tight antialiased hover:bg-[#EEF2FF] active:scale-[0.99] transition cursor-pointer"
@@ -1245,15 +1273,24 @@ export default function LunoAppPage() {
         {/* Full-Screen Sign In View (HD, Mobile-Responsive) */}
         {showSignInModal && (
           <div className="absolute inset-0 z-40 bg-white flex flex-col overflow-y-auto overscroll-contain">
+            {isAuthLoading && (
+              <div className="absolute inset-0 z-50 bg-white/85 backdrop-blur-[1px] flex flex-col items-center justify-center gap-3">
+                <Loader2 className="w-9 h-9 text-[#143CEB] animate-spin" />
+                <p className="text-[14px] font-medium text-[#0E2A66]">Please wait...</p>
+              </div>
+            )}
+
             {/* Top Back Bar */}
             <header className="px-4 pt-4 pb-2 flex items-center shrink-0">
               <button
                 type="button"
                 aria-label="Go back"
+                disabled={isAuthLoading}
                 onClick={() => {
-                  if (signInStep === 'otp') {
-                    setSignInStep('pin');
-                  } else if (signInStep === 'pin') {
+                  if (signInStep === 'pin') {
+                    setPinSuccess(false);
+                    setSignInStep('otp');
+                  } else if (signInStep === 'otp') {
                     setSignInStep('password');
                   } else if (signInStep === 'password') {
                     setSignInStep('email');
@@ -1261,7 +1298,7 @@ export default function LunoAppPage() {
                     setShowSignInModal(false);
                   }
                 }}
-                className="p-2 -ml-2 rounded-full text-[#0E2A66] hover:bg-gray-100 active:scale-95 transition cursor-pointer"
+                className="p-2 -ml-2 rounded-full text-[#0E2A66] hover:bg-gray-100 active:scale-95 transition cursor-pointer disabled:opacity-40"
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
@@ -1297,7 +1334,9 @@ export default function LunoAppPage() {
                       triggerToast('Please enter your email address');
                       return;
                     }
-                    setSignInStep('password');
+                    runAuthWithLoading(() => {
+                      setSignInStep('password');
+                    });
                   }}
                   className="space-y-4"
                 >
@@ -1408,8 +1447,10 @@ export default function LunoAppPage() {
                       triggerToast('Please enter your password');
                       return;
                     }
-                    setPinCode('');
-                    setSignInStep('pin');
+                    runAuthWithLoading(() => {
+                      setOtpCode('');
+                      setSignInStep('otp');
+                    });
                   }}
                   className="space-y-5"
                 >
@@ -1466,82 +1507,6 @@ export default function LunoAppPage() {
               </div>
             )}
 
-            {signInStep === 'pin' && (
-              <div className="flex-1 flex flex-col justify-start px-5 pt-10 pb-8 max-w-full">
-                {/* Unlocked Padlock Illustration */}
-                <div className="flex justify-center mb-8">
-                  <svg viewBox="0 0 80 88" className="w-20 h-22" fill="none">
-                    {/* Shackle (unlocked) */}
-                    <path
-                      d="M25 38V24C25 14.6112 32.6112 7 42 7C51.3888 7 59 14.6112 59 24V27"
-                      stroke="#5B6CF9"
-                      strokeWidth="8"
-                      strokeLinecap="round"
-                    />
-                    {/* Lock Body */}
-                    <rect x="14" y="36" width="52" height="44" rx="14" fill="#5263F2" />
-                    {/* Keyhole */}
-                    <circle cx="40" cy="54" r="4.5" fill="#0A1E5E" />
-                    <path d="M37.5 56L36 66H44L42.5 56H37.5Z" fill="#0A1E5E" />
-                  </svg>
-                </div>
-
-                {/* Title & Subtitle */}
-                <h1 className="text-[22px] font-bold text-[#0E2A66] text-center">
-                  Create a new PIN
-                </h1>
-                <p className="text-[14px] text-[#1E3A8A] text-center leading-snug mt-2.5 max-w-[290px] mx-auto">
-                  You&rsquo;ll use this as another way to access your account and authorise your transactions
-                </p>
-
-                {/* 4-Digit PIN Boxes */}
-                <label className="relative mt-8 flex items-center justify-center gap-3.5 cursor-text">
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={4}
-                    autoFocus
-                    aria-label="Create a new 4-digit PIN"
-                    value={pinCode}
-                    onChange={(e) => {
-                      const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
-                      setPinCode(digits);
-                      if (digits.length === 4) {
-                        setTimeout(() => {
-                          setOtpCode('');
-                          setOtpError(false);
-                          setSignInStep('otp');
-                        }, 180);
-                      }
-                    }}
-                    className="sr-only"
-                  />
-                  {[0, 1, 2, 3].map((idx) => {
-                    const isFilled = idx < pinCode.length;
-                    const isActive = idx === pinCode.length;
-                    return (
-                      <div
-                        key={idx}
-                        className={`w-12 h-13 rounded-lg flex items-center justify-center transition ${
-                          isFilled
-                            ? 'bg-[#0A1E5E] text-white'
-                            : isActive
-                              ? 'bg-white border-[1.75px] border-[#143CEB]'
-                              : 'bg-white border border-[#1E3A8A]/60'
-                        }`}
-                      >
-                        {isFilled && (
-                          <span className="text-xl font-bold leading-none translate-y-[2px]">
-                            *
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </label>
-              </div>
-            )}
-
             {signInStep === 'otp' && (
               <div className="flex-1 flex flex-col justify-start px-5 pt-10 pb-8 max-w-full">
                 {/* Phone + Notification Banner Illustration */}
@@ -1577,35 +1542,24 @@ export default function LunoAppPage() {
                 </p>
 
                 {/* 6-Digit OTP Boxes (no on-screen buttons) */}
-                <label
-                  className={`relative mt-8 flex items-center justify-center gap-1.5 sm:gap-2.5 cursor-text ${
-                    otpVibrate ? 'animate-email-vibrate' : ''
-                  }`}
-                >
+                <label className="relative mt-8 flex items-center justify-center gap-1.5 sm:gap-2.5 cursor-text">
                   <input
                     type="tel"
                     inputMode="numeric"
                     maxLength={6}
                     autoFocus
+                    disabled={isAuthLoading}
                     aria-label="Enter 6-digit push notification code"
                     value={otpCode}
                     onChange={(e) => {
                       const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
                       setOtpCode(digits);
-                      if (digits.length < 6 && otpError) {
-                        setOtpError(false);
-                      }
                       if (digits.length === 6) {
-                        setOtpError(true);
-                        setOtpVibrate(false);
-                        requestAnimationFrame(() => setOtpVibrate(true));
-                        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-                          navigator.vibrate(120);
-                        }
-                        setTimeout(() => {
-                          setOtpVibrate(false);
-                          setOtpCode('');
-                        }, 380);
+                        runAuthWithLoading(() => {
+                          setPinCode('');
+                          setPinSuccess(false);
+                          setSignInStep('pin');
+                        });
                       }
                     }}
                     className="sr-only"
@@ -1617,11 +1571,9 @@ export default function LunoAppPage() {
                       <div
                         key={idx}
                         className={`w-10 h-11 sm:w-11 sm:h-12 rounded-lg flex items-center justify-center transition ${
-                          otpError
-                            ? 'bg-white border-[1.75px] border-[#DC2626]'
-                            : isActive
-                              ? 'bg-white border-[1.75px] border-[#143CEB]'
-                              : 'bg-white border border-[#1E3A8A]/70'
+                          isActive
+                            ? 'bg-white border-[1.75px] border-[#143CEB]'
+                            : 'bg-white border border-[#1E3A8A]/70'
                         }`}
                       >
                         <span className="text-lg font-bold text-[#0E2A66] leading-none">
@@ -1631,12 +1583,6 @@ export default function LunoAppPage() {
                     );
                   })}
                 </label>
-
-                {otpError && (
-                  <p className="mt-3 text-[13px] font-medium text-[#DC2626] text-center">
-                    Invalid code. Please try again.
-                  </p>
-                )}
 
                 {/* Not Receiving Push */}
                 <div className="mt-8 flex justify-center">
@@ -1648,6 +1594,107 @@ export default function LunoAppPage() {
                     NOT RECEIVING PUSH
                   </button>
                 </div>
+              </div>
+            )}
+
+            {signInStep === 'pin' && (
+              <div className="flex-1 flex flex-col justify-start px-5 pt-10 pb-8 max-w-full">
+                {/* Unlocked Padlock Illustration */}
+                <div className="flex justify-center mb-8">
+                  <svg viewBox="0 0 80 88" className="w-20 h-22" fill="none">
+                    {/* Shackle (unlocked) */}
+                    <path
+                      d="M25 38V24C25 14.6112 32.6112 7 42 7C51.3888 7 59 14.6112 59 24V27"
+                      stroke="#5B6CF9"
+                      strokeWidth="8"
+                      strokeLinecap="round"
+                    />
+                    {/* Lock Body */}
+                    <rect x="14" y="36" width="52" height="44" rx="14" fill="#5263F2" />
+                    {/* Keyhole */}
+                    <circle cx="40" cy="54" r="4.5" fill="#0A1E5E" />
+                    <path d="M37.5 56L36 66H44L42.5 56H37.5Z" fill="#0A1E5E" />
+                  </svg>
+                </div>
+
+                {/* Title & Subtitle */}
+                <h1 className="text-[22px] font-bold text-[#0E2A66] text-center">
+                  Create a new PIN
+                </h1>
+                <p className="text-[14px] text-[#1E3A8A] text-center leading-snug mt-2.5 max-w-[290px] mx-auto">
+                  You&rsquo;ll use this as another way to access your account and authorise your transactions
+                </p>
+
+                {/* 4-Digit PIN Boxes */}
+                <label className="relative mt-8 flex items-center justify-center gap-3.5 cursor-text">
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={4}
+                    autoFocus
+                    disabled={isAuthLoading || pinSuccess}
+                    aria-label="Create a new 4-digit PIN"
+                    value={pinCode}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+                      setPinCode(digits);
+                      if (digits.length === 4) {
+                        runAuthWithLoading(() => {
+                          setPinSuccess(true);
+                          setIsSignedIn(true);
+                        });
+                      }
+                    }}
+                    className="sr-only"
+                  />
+                  {[0, 1, 2, 3].map((idx) => {
+                    const isFilled = idx < pinCode.length;
+                    const isActive = idx === pinCode.length && !pinSuccess;
+                    return (
+                      <div
+                        key={idx}
+                        className={`w-12 h-13 rounded-lg flex items-center justify-center transition ${
+                          isFilled
+                            ? 'bg-[#0A1E5E] text-white'
+                            : isActive
+                              ? 'bg-white border-[1.75px] border-[#143CEB]'
+                              : 'bg-white border border-[#1E3A8A]/60'
+                        }`}
+                      >
+                        {isFilled && (
+                          <span className="text-xl font-bold leading-none translate-y-[2px]">
+                            *
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </label>
+
+                {pinSuccess && (
+                  <div className="mt-8 flex flex-col items-center gap-4">
+                    <div className="w-full rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3.5 flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                        <Check className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="text-[14px] font-semibold text-emerald-900">
+                          PIN created successfully!
+                        </p>
+                        <p className="text-[12.5px] text-emerald-700">
+                          You are now signed in to your account.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowSignInModal(false)}
+                      className="w-full py-3.5 rounded-full bg-[#143CEB] text-white text-[14px] font-semibold tracking-wider uppercase hover:bg-[#1030C2] active:scale-[0.99] transition cursor-pointer shadow-xs"
+                    >
+                      CONTINUE
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
