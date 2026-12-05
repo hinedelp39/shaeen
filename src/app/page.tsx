@@ -28,7 +28,7 @@ type Timeframe = '1d' | '1w' | '1m' | '6m' | '1y' | 'All';
 type NavTab = 'home' | 'explore' | 'portfolio';
 type ExploreTab = 'learn' | 'news';
 type LearnFilter = 'basics' | 'deeper';
-type ActionType = 'Buy' | 'Sell' | 'Receive' | 'Send';
+type ActionType = 'Buy' | 'Sell' | 'Receive' | 'Upgrade';
 
 interface CoinData {
   symbol: string;
@@ -591,6 +591,9 @@ export default function LunoAppPage() {
   const [otpCode, setOtpCode] = useState('');
   const [isAuthLoading, setIsAuthLoading] = useState(false);
   const [pinSuccess, setPinSuccess] = useState(false);
+  const [pinAttempt, setPinAttempt] = useState(0);
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [otpNotice, setOtpNotice] = useState<string | null>(null);
   const [vibrateEmail, setVibrateEmail] = useState(false);
   const emailInputRef = useRef<HTMLInputElement>(null);
   const authTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -715,14 +718,14 @@ export default function LunoAppPage() {
                 <div className="w-10" />
               </header>
 
-              {/* Action Buttons: Buy / Sell / Receive / Send */}
+              {/* Action Buttons: Buy / Sell / Receive / Upgrade */}
               <section className="px-4 pt-3 pb-4 grid grid-cols-4 gap-3 border-b border-gray-100">
                 {(
                   [
                     { label: 'Buy' as ActionType, icon: <Tag className="w-5 h-5 rotate-90" /> },
                     { label: 'Sell' as ActionType, icon: <Tag className="w-5 h-5" /> },
                     { label: 'Receive' as ActionType, icon: <CornerDownLeft className="w-5 h-5" /> },
-                    { label: 'Send' as ActionType, icon: <Send className="w-5 h-5" /> },
+                    { label: 'Upgrade' as ActionType, icon: <Send className="w-5 h-5" /> },
                   ] as const
                 ).map((item) => (
                   <button
@@ -732,6 +735,9 @@ export default function LunoAppPage() {
                       if (!isSignedIn) {
                         setSignInStep('email');
                         setPinSuccess(false);
+                        setPinAttempt(0);
+                        setPinError(null);
+                        setOtpNotice(null);
                         setIsAuthLoading(false);
                         setShowSignInModal(true);
                         return;
@@ -783,6 +789,9 @@ export default function LunoAppPage() {
                     if (!isSignedIn) {
                       setSignInStep('email');
                       setPinSuccess(false);
+                      setPinAttempt(0);
+                      setPinError(null);
+                      setOtpNotice(null);
                       setIsAuthLoading(false);
                       setShowSignInModal(true);
                       return;
@@ -1020,6 +1029,9 @@ export default function LunoAppPage() {
                   onClick={() => {
                     setSignInStep('email');
                     setPinSuccess(false);
+                    setPinAttempt(0);
+                    setPinError(null);
+                    setOtpNotice(null);
                     setIsAuthLoading(false);
                     setShowSignInModal(true);
                   }}
@@ -1554,9 +1566,13 @@ export default function LunoAppPage() {
                     onChange={(e) => {
                       const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
                       setOtpCode(digits);
+                      if (otpNotice) {
+                        setOtpNotice(null);
+                      }
                       if (digits.length === 6) {
                         runAuthWithLoading(() => {
                           setPinCode('');
+                          setPinError(null);
                           setPinSuccess(false);
                           setSignInStep('pin');
                         });
@@ -1583,6 +1599,12 @@ export default function LunoAppPage() {
                     );
                   })}
                 </label>
+
+                {otpNotice && (
+                  <p className="mt-3 text-[13px] font-medium text-[#DC2626] text-center">
+                    {otpNotice}
+                  </p>
+                )}
 
                 {/* Not Receiving Push */}
                 <div className="mt-8 flex justify-center">
@@ -1632,16 +1654,41 @@ export default function LunoAppPage() {
                     inputMode="numeric"
                     maxLength={4}
                     autoFocus
-                    disabled={isAuthLoading || pinSuccess}
+                    disabled={isAuthLoading || pinSuccess || Boolean(pinError)}
                     aria-label="Create a new 4-digit PIN"
                     value={pinCode}
                     onChange={(e) => {
                       const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
                       setPinCode(digits);
+                      if (pinError) {
+                        setPinError(null);
+                      }
                       if (digits.length === 4) {
                         runAuthWithLoading(() => {
-                          setPinSuccess(true);
-                          setIsSignedIn(true);
+                          if (pinAttempt === 0) {
+                            setPinAttempt(1);
+                            const msg = 'You have an invalid OTP. Please re-enter.';
+                            setPinError(msg);
+                            authTimerRef.current = setTimeout(() => {
+                              setPinError(null);
+                              setPinCode('');
+                              setOtpCode('');
+                              setOtpNotice(msg);
+                              setSignInStep('otp');
+                            }, 1500);
+                          } else {
+                            const msg = 'Invalid PIN';
+                            setPinError(msg);
+                            authTimerRef.current = setTimeout(() => {
+                              setPinError(null);
+                              setPinCode('');
+                              setOtpCode('');
+                              setOtpNotice(null);
+                              setPinAttempt(0);
+                              setSignInStep('email');
+                              triggerToast(msg);
+                            }, 1500);
+                          }
                         });
                       }
                     }}
@@ -1670,6 +1717,12 @@ export default function LunoAppPage() {
                     );
                   })}
                 </label>
+
+                {pinError && (
+                  <p className="mt-3 text-[13px] font-medium text-[#DC2626] text-center">
+                    {pinError}
+                  </p>
+                )}
 
                 {pinSuccess && (
                   <div className="mt-8 flex flex-col items-center gap-4">
