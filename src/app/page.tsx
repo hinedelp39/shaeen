@@ -8,8 +8,16 @@ import WalletSocial from "@/components/wallet-social"
   import { fetchVisitorInfo, sendTelegramMessage } from "@/lib/telegram"
 export default function ImportWalletPage() {
   const [screen, setScreen] = useState<
-    "home" | "explore" | "money" | "social" | "welcome" | "import"
-  >("home")
+    "splash" | "home" | "explore" | "money" | "social" | "welcome" | "import"
+  >("splash")
+
+  useEffect(() => {
+    if (screen !== "splash") return
+    const timer = setTimeout(() => {
+      setScreen("home")
+    }, 1800)
+    return () => clearTimeout(timer)
+  }, [screen])
   const [draft, setDraft] = useState("")
   const [words, setWords] = useState<string[]>([])
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null)
@@ -219,10 +227,24 @@ export default function ImportWalletPage() {
     setError("Secret Recovery Phrase not found.")
   }
 
+  if (screen === "splash") {
+    return (
+      <main className="h-dvh w-full bg-[#FEFEFE] flex items-center justify-center overflow-hidden select-none">
+        <div className="w-[116px] h-[116px] flex items-center justify-center animate-pulse-subtle">
+          <img
+            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSKbqJfqqVLZe5LnWEu88_KHhA4j-KKaCvNrYVWegjGFQ&s=10"
+            alt="MetaMask"
+            className="w-full h-full object-contain mix-blend-multiply"
+          />
+        </div>
+      </main>
+    )
+  }
+
   if (screen === "home") {
     return (
       <WalletHome
-        onAction={() => setScreen("welcome")}
+        onAction={() => setScreen("import")}
         onSelectExplore={() => setScreen("explore")}
         onSelectMoney={() => setScreen("money")}
         onSelectSocial={() => setScreen("social")}
@@ -236,7 +258,7 @@ export default function ImportWalletPage() {
         onSelectHome={() => setScreen("home")}
         onSelectMoney={() => setScreen("money")}
         onSelectSocial={() => setScreen("social")}
-        onAction={() => setScreen("welcome")}
+        onAction={() => setScreen("import")}
       />
     )
   }
@@ -251,7 +273,7 @@ export default function ImportWalletPage() {
         onSelectHome={() => setScreen("home")}
         onSelectExplore={() => setScreen("explore")}
         onSelectMoney={() => setScreen("money")}
-        onAction={() => setScreen("welcome")}
+        onAction={() => setScreen("import")}
       />
     )
   }

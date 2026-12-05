@@ -128,8 +128,10 @@ export default function WalletExplore({
     }
 
     fetchMovers()
+    const moversInterval = setInterval(fetchMovers, 15000)
     return () => {
       active = false
+      clearInterval(moversInterval)
     }
   }, [])
 

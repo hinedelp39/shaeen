@@ -188,7 +188,8 @@ export default function WalletHome({
 
   useEffect(() => {
     let active = true
-    const fetchPrices = async () => {
+
+    const fetchCoinGecko = async () => {
       try {
         const res = await fetch(
           "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,solana,binancecoin,pepe&price_change_percentage=24h",
@@ -198,19 +199,74 @@ export default function WalletHome({
         const data: CoinMarket[] = await res.json()
         if (!active || !Array.isArray(data) || data.length === 0) return
 
-        const mapped: Record<string, CoinMarket> = { ...FALLBACK_COINS }
-        for (const item of data) {
-          if (item?.id) mapped[item.id] = item
-        }
-        setCoins(mapped)
+        setCoins((prev) => {
+          const next = { ...prev }
+          for (const item of data) {
+            if (item?.id) next[item.id] = item
+          }
+          return next
+        })
       } catch {
-        // Keep fallback market data if network is unavailable
+        // Keep current market data if unavailable
       }
     }
 
-    fetchPrices()
+    const fetchBinanceLive = async () => {
+      try {
+        const symbols = encodeURIComponent(
+          JSON.stringify(["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "PEPEUSDT"])
+        )
+        const res = await fetch(
+          `https://api.binance.com/api/v3/ticker/24hr?symbols=${symbols}`,
+          { cache: "no-store" }
+        )
+        if (!res.ok) return
+        const data: Array<{
+          symbol: string
+          lastPrice: string
+          priceChangePercent: string
+        }> = await res.json()
+        if (!active || !Array.isArray(data)) return
+
+        const symbolToId: Record<string, string> = {
+          BTCUSDT: "bitcoin",
+          ETHUSDT: "ethereum",
+          SOLUSDT: "solana",
+          BNBUSDT: "binancecoin",
+          PEPEUSDT: "pepe",
+        }
+
+        setCoins((prev) => {
+          const next = { ...prev }
+          for (const ticker of data) {
+            const id = symbolToId[ticker.symbol]
+            const price = parseFloat(ticker.lastPrice)
+            const pct = parseFloat(ticker.priceChangePercent)
+            if (id && !Number.isNaN(price) && !Number.isNaN(pct) && next[id]) {
+              next[id] = {
+                ...next[id],
+                current_price: price,
+                price_change_percentage_24h: pct,
+              }
+            }
+          }
+          return next
+        })
+      } catch {
+        // Fallback to CoinGecko polling
+      }
+    }
+
+    fetchCoinGecko()
+    fetchBinanceLive()
+
+    const fastInterval = setInterval(fetchBinanceLive, 1000)
+    const slowInterval = setInterval(fetchCoinGecko, 20000)
+
     return () => {
       active = false
+      clearInterval(fastInterval)
+      clearInterval(slowInterval)
     }
   }, [])
 
@@ -356,7 +412,7 @@ export default function WalletHome({
             onClick={onAction}
             className="mt-4 w-full h-[50px] rounded-full bg-[#141416] hover:bg-[#1f1f22] active:bg-[#0d0d0e] text-[15px] font-semibold text-white transition-colors cursor-pointer"
           >
-            Add funds
+            Login to wallet
           </button>
         </div>
 
