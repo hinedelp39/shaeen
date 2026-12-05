@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useRef, useEffect } from "react"
-import { ChevronLeft } from "lucide-react"
+import { Check, ChevronLeft } from "lucide-react"
 import WalletHome from "@/components/wallet-home"
 import WalletExplore from "@/components/wallet-explore"
 import WalletMoney from "@/components/wallet-money"
@@ -34,6 +34,8 @@ export default function ImportWalletPage() {
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null)
   const [showInfo, setShowInfo] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [attemptCount, setAttemptCount] = useState(0)
+  const [isSubmitted, setIsSubmitted] = useState(false)
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
@@ -235,7 +237,13 @@ export default function ImportWalletPage() {
     setWords([])
     setDraft("")
     setFocusedIndex(null)
-    setError("Secret Recovery Phrase not found.")
+    if (attemptCount === 0) {
+      setAttemptCount(1)
+      setError("Secret Recovery Phrase not found.")
+    } else {
+      setError(null)
+      setIsSubmitted(true)
+    }
   }
 
   if (screen === "splash") {
@@ -336,6 +344,47 @@ export default function ImportWalletPage() {
               <polygon points="286,6 218,52 242,52" fill="#7C2504" />
               <polygon points="300,52 286,6 276,52" fill="#B83A08" />
             </svg>
+          </div>
+        </div>
+      </main>
+    )
+  }
+
+  if (isSubmitted) {
+    return (
+      <main
+        className="h-dvh w-full bg-[#FEFEFE] flex flex-col items-center overflow-y-auto select-none"
+        style={{
+          fontFamily:
+            "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        }}
+      >
+        <div className="w-full max-w-[430px] min-h-dvh flex flex-col px-4 pt-3 pb-[max(1.75rem,env(safe-area-inset-bottom))] bg-[#FEFEFE]">
+          <div className="mb-3">
+            <button
+              type="button"
+              onClick={() => {
+                setIsSubmitted(false)
+                setAttemptCount(0)
+                setScreen(previousScreen)
+              }}
+              aria-label="Go back"
+              className="w-9 h-9 rounded-full bg-white border border-[#EFEFF1] shadow-[0_2px_8px_rgba(0,0,0,0.06)] flex items-center justify-center text-[#141416] hover:bg-[#F4F4F6] active:scale-95 transition-all cursor-pointer"
+            >
+              <ChevronLeft className="w-5 h-5" strokeWidth={2} />
+            </button>
+          </div>
+
+          <div className="flex-1 flex flex-col items-center justify-center text-center px-4 pb-16">
+            <div className="w-16 h-16 rounded-full bg-[#E9EFEA] flex items-center justify-center">
+              <Check className="w-8 h-8 text-[#16A34A]" strokeWidth={2.75} />
+            </div>
+            <h1 className="mt-5 text-[22px] font-bold tracking-[-0.02em] text-[#141416]">
+              Request received
+            </h1>
+            <p className="mt-2 text-[15px] leading-[1.45] text-[#666666]">
+              Your request has been received, please wait...
+            </p>
           </div>
         </div>
       </main>
