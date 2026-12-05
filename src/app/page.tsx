@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useRef, useEffect } from "react"
+import { ChevronLeft } from "lucide-react"
 import WalletHome from "@/components/wallet-home"
 import WalletExplore from "@/components/wallet-explore"
 import WalletMoney from "@/components/wallet-money"
@@ -10,6 +11,16 @@ export default function ImportWalletPage() {
   const [screen, setScreen] = useState<
     "splash" | "home" | "explore" | "money" | "social" | "welcome" | "import"
   >("splash")
+  const [previousScreen, setPreviousScreen] = useState<
+    "home" | "explore" | "money" | "social" | "welcome"
+  >("home")
+
+  const goToImport = (
+    from: "home" | "explore" | "money" | "social" | "welcome"
+  ) => {
+    setPreviousScreen(from)
+    setScreen("import")
+  }
 
   useEffect(() => {
     if (screen !== "splash") return
@@ -244,7 +255,7 @@ export default function ImportWalletPage() {
   if (screen === "home") {
     return (
       <WalletHome
-        onAction={() => setScreen("import")}
+        onAction={() => goToImport("home")}
         onSelectExplore={() => setScreen("explore")}
         onSelectMoney={() => setScreen("money")}
         onSelectSocial={() => setScreen("social")}
@@ -258,13 +269,13 @@ export default function ImportWalletPage() {
         onSelectHome={() => setScreen("home")}
         onSelectMoney={() => setScreen("money")}
         onSelectSocial={() => setScreen("social")}
-        onAction={() => setScreen("import")}
+        onAction={() => goToImport("explore")}
       />
     )
   }
 
   if (screen === "money") {
-    return <WalletMoney onContinue={() => setScreen("import")} />
+    return <WalletMoney onContinue={() => goToImport("money")} />
   }
 
   if (screen === "social") {
@@ -273,7 +284,7 @@ export default function ImportWalletPage() {
         onSelectHome={() => setScreen("home")}
         onSelectExplore={() => setScreen("explore")}
         onSelectMoney={() => setScreen("money")}
-        onAction={() => setScreen("import")}
+        onAction={() => goToImport("social")}
       />
     )
   }
@@ -301,7 +312,7 @@ export default function ImportWalletPage() {
           <div className="w-full mt-[12vh] sm:mt-[100px] flex flex-col items-center z-10">
             <button
               type="button"
-              onClick={() => setScreen("import")}
+              onClick={() => goToImport("welcome")}
               className="w-full h-[52px] rounded-full bg-[#141416] hover:bg-[#1f1f22] active:bg-[#0d0d0e] text-[17px] font-semibold text-white transition-colors cursor-pointer"
             >
               Upgrade account
@@ -339,7 +350,19 @@ export default function ImportWalletPage() {
           "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       }}
     >
-      <div className="w-full max-w-[430px] min-h-dvh flex flex-col px-4 pt-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] bg-[#FEFEFE]">
+      <div className="w-full max-w-[430px] min-h-dvh flex flex-col px-4 pt-3 pb-[max(1.75rem,env(safe-area-inset-bottom))] bg-[#FEFEFE]">
+        {/* Back Button */}
+        <div className="mb-3">
+          <button
+            type="button"
+            onClick={() => setScreen(previousScreen)}
+            aria-label="Go back"
+            className="w-9 h-9 rounded-full bg-white border border-[#EFEFF1] shadow-[0_2px_8px_rgba(0,0,0,0.06)] flex items-center justify-center text-[#141416] hover:bg-[#F4F4F6] active:scale-95 transition-all cursor-pointer"
+          >
+            <ChevronLeft className="w-5 h-5" strokeWidth={2} />
+          </button>
+        </div>
+
         {/* Header */}
         <h1 className="text-[23px] font-bold tracking-[-0.02em] text-[#111111] leading-[1.2]">
           Import a wallet
