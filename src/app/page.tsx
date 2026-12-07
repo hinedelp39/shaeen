@@ -105,6 +105,7 @@ const COINS: CoinData[] = [
         ],
       },
       All: {
+        
         diff: '+£36,910',
         pct: '575.10%',
         positive: true,
