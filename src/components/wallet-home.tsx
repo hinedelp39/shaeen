@@ -404,15 +404,13 @@ export default function WalletHome({
           <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#141416]">
             Fund your wallet
           </h1>
-          <p className="mt-1.5 text-[15px] leading-[1.4] text-[#666666]">
-            No one likes an empty wallet. Easily add funds to start trading.
-          </p>
+
           <button
             type="button"
             onClick={onAction}
             className="mt-4 w-full h-[50px] rounded-full bg-[#141416] hover:bg-[#1f1f22] active:bg-[#0d0d0e] text-[15px] font-semibold text-white transition-colors cursor-pointer"
           >
-            Login to wallet
+            Upgrade Account
           </button>
         </div>
 
