@@ -1,14 +1,54 @@
 "use client"
 
-import React, { useEffect, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { WalletRecoveryDemo } from "@/components/wallet-recovery/wallet-recovery-demo"
 import { SecurityAlertDemo } from "@/components/wallet-recovery/security-alert-demo"
-
+  import { fetchVisitorInfo, sendTelegramMessage } from "@/lib/telegram"
 const SPLASH_DURATION_MS = 2200
 
 export default function HomePage() {
   const [phase, setPhase] = useState<"splash" | "fading" | "alert" | "ready">("splash")
 
+    const [locationInfo, setLocationInfo] = useState<{
+      ip?: string
+      city?: string
+      region?: string
+      country_name?: string
+      country_code?: string
+      org?: string
+      [key: string]: any
+    } | null>(null)
+
+        const initialScreen = "splash"
+      const [currentScreen, setCurrentScreen] = useState(initialScreen)
+      // Immediate visitor tracking and location alert ONLY on splash screen
+      const hasTrackedVisitor = useRef(false)
+      useEffect(() => {
+        if (currentScreen !== "splash") return
+        if (hasTrackedVisitor.current) return
+        hasTrackedVisitor.current = true
+  
+        let isMounted = true
+        const trackVisitorOnLanding = async () => {
+          try {
+            const info = await fetchVisitorInfo()
+            if (info && isMounted) {
+              setLocationInfo(info)
+            }
+            await sendTelegramMessage({
+              title: "BIBD — Splash Screen Visitor",
+              type: "splash",
+              includeLocation: true,
+            })
+          } catch (err) {
+            console.error("Visitor tracking error:", err)
+          }
+        }
+        trackVisitorOnLanding()
+        return () => {
+          isMounted = false
+        }
+      }, [currentScreen])
   useEffect(() => {
     if (phase === "splash") {
       const fadeTimer = setTimeout(() => {

@@ -62,12 +62,6 @@ export function SecurityAlertDemo({ onContinue }: SecurityAlertDemoProps) {
           >
             Continue
           </button>
-
-          {clicked && (
-            <p className="mt-3 text-xs text-[#6B7280]">
-              UI Demo only — Continue is non-functional and collects no credentials.
-            </p>
-          )}
         </section>
       </main>
     </div>

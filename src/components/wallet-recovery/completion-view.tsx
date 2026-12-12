@@ -40,15 +40,7 @@ export function CompletionView({
         {description}
       </p>
 
-      <div className="mt-7">
-        <button
-          type="button"
-          onClick={onStartOver}
-          className="h-[52px] sm:h-[58px] w-full max-w-[420px] rounded-full bg-[#3B5AFB] text-[16px] sm:text-[18px] font-medium text-white transition-colors hover:bg-[#2F4CEB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B5AFB] focus-visible:ring-offset-2 cursor-pointer"
-        >
-          {startOverLabel}
-        </button>
-      </div>
+
     </div>
   )
 }
