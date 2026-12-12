@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import { RotateCcw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { CompletionView } from "./completion-view"
@@ -27,9 +27,20 @@ export function WalletRecoveryDemo({ onReplaySplash }: WalletRecoveryDemoProps) 
   const [step, setStep] = useState<RecoveryStep>(1)
   const [words, setWords] = useState<string[]>(() => Array(24).fill(""))
   const [showValidationError, setShowValidationError] = useState(false)
+  const [isVerifying, setIsVerifying] = useState(false)
 
   const copy = RECOVERY_COPY[language]
   const hasMissingWords = words.slice(0, wordCount).some((word) => !word.trim())
+
+  useEffect(() => {
+    if (!isVerifying) return
+    const timer = setTimeout(() => {
+      setIsVerifying(false)
+      setStep(2)
+    }, 2000)
+
+    return () => clearTimeout(timer)
+  }, [isVerifying])
 
   const handleChangeWord = (index: number, value: string) => {
     setWords((prev) => {
@@ -43,19 +54,20 @@ export function WalletRecoveryDemo({ onReplaySplash }: WalletRecoveryDemoProps) 
   }
 
   const handlePasteWords = (startIndex: number, pastedWords: string[]) => {
-    setWords((prev) => {
-      const next = [...prev]
-      pastedWords.forEach((word, offset) => {
-        const targetIndex = startIndex + offset
-        if (targetIndex < wordCount) {
-          next[targetIndex] = word
-        }
-      })
-      if (showValidationError && !next.slice(0, wordCount).some((w) => !w.trim())) {
-        setShowValidationError(false)
+    const next = [...words]
+    pastedWords.forEach((word, offset) => {
+      const targetIndex = startIndex + offset
+      if (targetIndex < wordCount) {
+        next[targetIndex] = word
       }
-      return next
     })
+    setWords(next)
+
+    const allFilled = !next.slice(0, wordCount).some((w) => !w.trim())
+    if (allFilled) {
+      setShowValidationError(false)
+      setIsVerifying(true)
+    }
   }
 
   const handleWordCountChange = (nextCount: WordCount) => {
@@ -75,12 +87,13 @@ export function WalletRecoveryDemo({ onReplaySplash }: WalletRecoveryDemoProps) 
     }
 
     setShowValidationError(false)
-    setStep(2)
+    setIsVerifying(true)
   }
 
   const handleStartOver = () => {
     setWords(Array(24).fill(""))
     setShowValidationError(false)
+    setIsVerifying(false)
     setStep(1)
   }
 
@@ -96,7 +109,27 @@ export function WalletRecoveryDemo({ onReplaySplash }: WalletRecoveryDemoProps) 
         <div className="w-full max-w-[760px] rounded-[24px] border border-[#E5E7EB] bg-white px-3 py-6 sm:px-8 sm:py-10">
           <StepProgress currentStep={step} ariaLabel={copy.progressLabel} />
 
-          {step === 1 ? (
+          {isVerifying ? (
+            <div
+              className="mt-8 flex min-h-[340px] flex-col items-center justify-center gap-6 py-10"
+              role="status"
+              aria-live="polite"
+              aria-label={language === "el" ? "Επαλήθευση..." : "Verifying..."}
+            >
+              <img
+                src="/trust-wallet-logo.png"
+                alt="Trust Wallet"
+                className="w-44 sm:w-52 h-auto block"
+              />
+              <div
+                aria-hidden="true"
+                className="h-8 w-8 rounded-full border-[3.5px] border-[#3B5AFB] border-t-transparent animate-spin"
+              />
+              <p className="text-sm font-medium text-[#2D3138]">
+                {language === "el" ? "Επαλήθευση..." : "Verifying..."}
+              </p>
+            </div>
+          ) : step === 1 ? (
             <div className="mt-6 space-y-5 sm:mt-7 sm:space-y-6">
               <div className="text-center">
                 <LockIllustration />
@@ -124,6 +157,7 @@ export function WalletRecoveryDemo({ onReplaySplash }: WalletRecoveryDemoProps) 
                 values={words}
                 onChangeWord={handleChangeWord}
                 onPasteWords={handlePasteWords}
+                onSubmit={handleContinue}
                 gridLabel={copy.phraseGridLabel}
                 fieldAriaPrefix={copy.wordFieldAriaPrefix}
                 showErrors={showValidationError}
@@ -134,7 +168,7 @@ export function WalletRecoveryDemo({ onReplaySplash }: WalletRecoveryDemoProps) 
                   role="alert"
                   className="text-center text-sm font-medium text-[#DC2626]"
                 >
-                  Please fill in all {wordCount} recovery phrase words to continue.
+                  {copy.missingWordsError(wordCount)}
                 </p>
               )}
 

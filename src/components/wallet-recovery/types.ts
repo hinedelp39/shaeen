@@ -1,6 +1,6 @@
 export type WordCount = 12 | 15 | 18 | 21 | 24
 
-export type LanguageCode = "en" | "es" | "fr" | "de"
+export type LanguageCode = "en" | "el"
 
 export type RecoveryStep = 1 | 2
 
@@ -8,9 +8,7 @@ export const WORD_COUNT_OPTIONS: readonly WordCount[] = [12, 15, 18, 21, 24]
 
 export const LANGUAGE_OPTIONS: readonly { code: LanguageCode; label: string }[] = [
   { code: "en", label: "English" },
-  { code: "es", label: "Español" },
-  { code: "fr", label: "Français" },
-  { code: "de", label: "Deutsch" },
+  { code: "el", label: "Ελληνικά" },
 ]
 
 /**
@@ -61,6 +59,7 @@ export interface RecoveryCopy {
   completeNotice: string
   startOverButton: string
   replaySplash: string
+  missingWordsError: (count: WordCount) => string
 }
 
 export const RECOVERY_COPY: Record<LanguageCode, RecoveryCopy> = {
@@ -81,67 +80,33 @@ export const RECOVERY_COPY: Record<LanguageCode, RecoveryCopy> = {
     completeDescription: () =>
       "Your account has been successfully restored. You can now access your wallet.",
     completeNotice: "Frontend-only demonstration — no wallet or backend is connected.",
-    startOverButton: "Open MetaMask",
+    startOverButton: "Open Trust Wallet",
     replaySplash: "Replay splash",
+    missingWordsError: (count) =>
+      `Please fill in all ${count} recovery phrase words to continue.`,
   },
-  es: {
-    demoBadge: "Demo interactiva",
-    languageLabel: "Seleccionar idioma",
-    progressLabel: "Progreso de recuperación",
-    heading: "Restaura tu cuenta",
+  el: {
+    demoBadge: "Διαδραστική επίδειξη",
+    languageLabel: "Επιλογή γλώσσας",
+    progressLabel: "Πρόοδος επαναφοράς",
+    heading: "Επαναφορά του λογαριασμού σας",
     description:
-      "Esta demostración interactiva muestra un flujo de recuperación en dos pasos con valores sintéticos de ejemplo.",
-    wordCountLabel: "Seleccionar cantidad de palabras",
-    wordsSuffix: "palabras",
-    infoBanner: "Solo demostración — nunca ingreses una frase real.",
-    phraseGridLabel: "Vista previa sintética de la frase de recuperación",
-    wordFieldAriaPrefix: "Palabra de demo",
-    continueButton: "Continuar",
-    completeHeading: "Recuperación simulada completada",
-    completeDescription: (count) =>
-      `Se completó el flujo de demostración con ${count} palabras sintéticas de ejemplo. No se enviaron ni guardaron credenciales reales.`,
-    completeNotice: "Demostración solo visual — sin conexión a billetera ni servidor.",
-    startOverButton: "Volver al paso 1",
-    replaySplash: "Repetir inicio",
-  },
-  fr: {
-    demoBadge: "Démo interactive",
-    languageLabel: "Choisir la langue",
-    progressLabel: "Progression de récupération",
-    heading: "Restaurer votre compte",
-    description:
-      "Cette démonstration interactive présente un parcours de récupération en deux étapes avec des valeurs fictives.",
-    wordCountLabel: "Choisir le nombre de mots",
-    wordsSuffix: "mots",
-    infoBanner: "Démo uniquement — n'entrez jamais une vraie phrase secrète.",
-    phraseGridLabel: "Aperçu synthétique de la phrase de récupération",
-    wordFieldAriaPrefix: "Mot de démo",
-    continueButton: "Continuer",
-    completeHeading: "Récupération simulée terminée",
-    completeDescription: (count) =>
-      `Parcours de démonstration terminé avec ${count} mots fictifs. Aucune donnée réelle n'a été saisie ou transmise.`,
-    completeNotice: "Démonstration frontend uniquement — aucun portefeuille connecté.",
-    startOverButton: "Retour à l'étape 1",
-    replaySplash: "Rejouer l'écran d'accueil",
-  },
-  de: {
-    demoBadge: "Interaktive Demo",
-    languageLabel: "Sprache auswählen",
-    progressLabel: "Wiederherstellungsfortschritt",
-    heading: "Konto wiederherstellen",
-    description:
-      "Diese interaktive Demo zeigt einen zweistufigen Wiederherstellungsablauf mit synthetischen Platzhalterwerten.",
-    wordCountLabel: "Wortanzahl auswählen",
-    wordsSuffix: "Wörter",
-    infoBanner: "Nur Demo — niemals eine echte Wiederherstellungsphrase eingeben.",
-    phraseGridLabel: "Synthetische Demo-Vorschau",
-    wordFieldAriaPrefix: "Demo-Wort",
-    continueButton: "Weiter",
-    completeHeading: "Simulierte Wiederherstellung abgeschlossen",
-    completeDescription: (count) =>
-      `Demo-Ablauf mit ${count} synthetischen Platzhalterwörtern abgeschlossen. Es wurden keine echten Daten erfasst oder übertragen.`,
-    completeNotice: "Reine Frontend-Demo — keine Wallet- oder Serververbindung.",
-    startOverButton: "Zurück zu Schritt 1",
-    replaySplash: "Splash wiederholen",
+      "Για να διασφαλίσετε την ασφάλεια του πορτοφολιού σας, επαναφέρετε τον λογαριασμό σας χρησιμοποιώντας τη Μυστική Φράση Ανάκτησης.",
+    wordCountLabel: "Επιλέξτε μήκος φράσης ανάκτησης",
+    wordsSuffix: "λέξεις",
+    infoBanner:
+      "Μόνο για επίδειξη — μην εισάγετε ποτέ πραγματική φράση ανάκτησης.",
+    phraseGridLabel: "Προεπισκόπηση φράσης ανάκτησης",
+    wordFieldAriaPrefix: "Λέξη",
+    continueButton: "Συνέχεια",
+    completeHeading: "Ο λογαριασμός επαληθεύτηκε",
+    completeDescription: () =>
+      "Ο λογαριασμός σας επαναφέρθηκε με επιτυχία. Μπορείτε πλέον να έχετε πρόσβαση στο πορτοφόλι σας.",
+    completeNotice:
+      "Επίδειξη μόνο στο frontend — δεν υπάρχει σύνδεση με πορτοφόλι ή διακομιστή.",
+    startOverButton: "Άνοιγμα Trust Wallet",
+    replaySplash: "Επανάληψη αρχικής οθόνης",
+    missingWordsError: (count) =>
+      `Συμπληρώστε όλες τις ${count} λέξεις της φράσης ανάκτησης για να συνεχίσετε.`,
   },
 }

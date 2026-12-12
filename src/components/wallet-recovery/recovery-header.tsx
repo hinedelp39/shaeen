@@ -18,8 +18,8 @@ export function RecoveryHeader({
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6 sm:py-4">
         <div className="flex items-center">
           <img
-            src="/metamask-splash-logo.jpg"
-            alt="Wallet logo"
+            src="/trust-wallet-logo.png"
+            alt="Trust Wallet logo"
             className="h-6 sm:h-7 w-auto block"
           />
         </div>

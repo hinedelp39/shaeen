@@ -20,8 +20,8 @@ export function CompletionView({
   return (
     <div className="py-2 text-center font-['Inter',system-ui,-apple-system,BlinkMacSystemFont,sans-serif]">
       <img
-        src="/metamask-splash-logo.jpg"
-        alt="MetaMask"
+        src="/trust-wallet-logo.png"
+        alt="Trust Wallet"
         className="mx-auto w-[220px] sm:w-[270px] h-auto block"
       />
 

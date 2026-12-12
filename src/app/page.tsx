@@ -37,8 +37,8 @@ export default function HomePage() {
       >
         <div className="flex flex-col items-center justify-center gap-6">
           <img
-            src="/metamask-splash-logo.jpg"
-            alt="Application splash logo"
+            src="/trust-wallet-logo.png"
+            alt="Trust Wallet splash logo"
             className="w-56 sm:w-64 h-auto block"
           />
 

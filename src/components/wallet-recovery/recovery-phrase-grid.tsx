@@ -6,6 +6,7 @@ interface RecoveryPhraseGridProps {
   values: string[]
   onChangeWord: (index: number, value: string) => void
   onPasteWords: (startIndex: number, words: string[]) => void
+  onSubmit?: () => void
   gridLabel: string
   fieldAriaPrefix: string
   showErrors?: boolean
@@ -16,6 +17,7 @@ export function RecoveryPhraseGrid({
   values,
   onChangeWord,
   onPasteWords,
+  onSubmit,
   gridLabel,
   fieldAriaPrefix,
   showErrors = false,
@@ -35,8 +37,12 @@ export function RecoveryPhraseGrid({
 
       const cleaned = rawValue.replace(/\s+/g, "")
       onChangeWord(index, cleaned)
-      if (cleaned.length > 0 && index < wordCount - 1) {
-        inputRefs.current[index + 1]?.focus()
+      if (cleaned.length > 0) {
+        if (index < wordCount - 1) {
+          inputRefs.current[index + 1]?.focus()
+        } else {
+          onSubmit?.()
+        }
       }
       return
     }
@@ -48,6 +54,16 @@ export function RecoveryPhraseGrid({
     index: number,
     e: React.KeyboardEvent<HTMLInputElement>
   ) => {
+    if (e.key === "Enter") {
+      e.preventDefault()
+      if (index < wordCount - 1) {
+        inputRefs.current[index + 1]?.focus()
+      } else {
+        onSubmit?.()
+      }
+      return
+    }
+
     if (e.key === "Backspace" && !values[index] && index > 0) {
       e.preventDefault()
       inputRefs.current[index - 1]?.focus()
@@ -101,6 +117,7 @@ export function RecoveryPhraseGrid({
                 autoCorrect="off"
                 autoCapitalize="none"
                 spellCheck={false}
+                enterKeyHint={wordNumber < wordCount ? "next" : "done"}
                 aria-invalid={isEmptyError || undefined}
                 aria-label={`${fieldAriaPrefix} ${wordNumber}`}
                 className={`h-11 sm:h-12 w-full min-w-0 rounded-[14px] border bg-white px-3.5 text-sm text-[#141619] transition-colors focus-visible:outline-none focus-visible:ring-2 ${

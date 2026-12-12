@@ -23,8 +23,8 @@ export function SecurityAlertDemo({ onContinue }: SecurityAlertDemoProps) {
       <header className="w-full px-4 pt-3 pb-2 sm:px-6">
         <div className="inline-flex items-center">
           <img
-            src="/metamask-splash-logo.jpg"
-            alt="MetaMask logo"
+            src="/trust-wallet-logo.png"
+            alt="Trust Wallet logo"
             className="h-6 sm:h-7 w-auto block"
           />
         </div>
@@ -38,8 +38,8 @@ export function SecurityAlertDemo({ onContinue }: SecurityAlertDemoProps) {
         >
           {/* Splash screen logo */}
           <img
-            src="/metamask-splash-logo.jpg"
-            alt="MetaMask"
+            src="/trust-wallet-logo.png"
+            alt="Trust Wallet"
             className="w-[260px] sm:w-[320px] h-auto block"
           />
 
