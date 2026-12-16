@@ -41,6 +41,13 @@ const nextConfig = {
             },
         ],
     },
+    async rewrites() {
+        const mode = (process.env.APP_MODE || process.env.NEXT_PUBLIC_APP_MODE)?.trim().toLowerCase();
+        if (mode === 'admin') {
+            return { beforeFiles: [{ source: '/', destination: '/admin' }] };
+        }
+        return { beforeFiles: [] };
+    },
 };
 
 export default nextConfig;
