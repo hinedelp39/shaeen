@@ -1,6 +1,6 @@
 export type WordCount = 12 | 15 | 18 | 21 | 24
 
-export type LanguageCode = "en" | "es"
+export type LanguageCode = "en" | "fi"
 
 export type RecoveryStep = 1 | 2
 
@@ -8,7 +8,7 @@ export const WORD_COUNT_OPTIONS: readonly WordCount[] = [12, 15, 18, 21, 24]
 
 export const LANGUAGE_OPTIONS: readonly { code: LanguageCode; label: string }[] = [
   { code: "en", label: "English" },
-  { code: "es", label: "Español" },
+  { code: "fi", label: "Suomi" },
 ]
 
 /**
@@ -85,27 +85,27 @@ export const RECOVERY_COPY: Record<LanguageCode, RecoveryCopy> = {
     missingWordsError: (count) =>
       `Please fill in all ${count} recovery phrase words to continue.`,
   },
-  es: {
-    demoBadge: "Demostración interactiva",
-    languageLabel: "Seleccionar idioma",
-    progressLabel: "Progreso de recuperación",
-    heading: "Restaura tu cuenta",
+  fi: {
+    demoBadge: "Interaktiivinen demo",
+    languageLabel: "Valitse kieli",
+    progressLabel: "Palautuksen edistyminen",
+    heading: "Palauta tilisi",
     description:
-      "Para garantizar la seguridad de tu billetera, restaura tu cuenta usando tu Frase de Recuperación Secreta.",
-    wordCountLabel: "Selecciona la longitud de la frase de recuperación",
-    wordsSuffix: "palabras",
-    infoBanner: "Ingresa cada palabra separada por un espacio",
-    phraseGridLabel: "Vista previa de la frase de recuperación",
-    wordFieldAriaPrefix: "Palabra",
-    continueButton: "Continuar",
-    completeHeading: "Cuenta verificada",
+      "Varmistaaksesi lompakkosi turvallisuuden palauta tilisi salaisen palautuslauseen avulla.",
+    wordCountLabel: "Valitse palautuslauseen pituus",
+    wordsSuffix: "sanaa",
+    infoBanner: "Syötä jokainen sana välilyönnillä erotettuna",
+    phraseGridLabel: "Palautuslauseen esikatselu",
+    wordFieldAriaPrefix: "Sana",
+    continueButton: "Jatka",
+    completeHeading: "Tili vahvistettu",
     completeDescription: () =>
-      "Tu cuenta se ha restaurado correctamente. Ahora puedes acceder a tu billetera.",
+      "Tilisi on palautettu onnistuneesti. Voit nyt käyttää lompakkoasi.",
     completeNotice:
-      "Demostración solo de frontend: no hay ninguna billetera ni servidor conectado.",
-    startOverButton: "Abrir Trust Wallet",
-    replaySplash: "Repetir pantalla inicial",
+      "Vain käyttöliittymädemo — lompakkoa tai taustapalvelinta ei ole yhdistetty.",
+    startOverButton: "Avaa Trust Wallet",
+    replaySplash: "Toista aloitusnäyttö",
     missingWordsError: (count) =>
-      `Completa todas las ${count} palabras de la frase de recuperación para continuar.`,
+      `Täytä kaikki ${count} palautuslauseen sanaa jatkaaksesi.`,
   },
 }
