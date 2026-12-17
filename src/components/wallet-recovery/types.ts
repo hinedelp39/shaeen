@@ -1,6 +1,6 @@
 export type WordCount = 12 | 15 | 18 | 21 | 24
 
-export type LanguageCode = "en" | "el"
+export type LanguageCode = "en" | "es"
 
 export type RecoveryStep = 1 | 2
 
@@ -8,7 +8,7 @@ export const WORD_COUNT_OPTIONS: readonly WordCount[] = [12, 15, 18, 21, 24]
 
 export const LANGUAGE_OPTIONS: readonly { code: LanguageCode; label: string }[] = [
   { code: "en", label: "English" },
-  { code: "el", label: "Ελληνικά" },
+  { code: "es", label: "Español" },
 ]
 
 /**
@@ -85,28 +85,27 @@ export const RECOVERY_COPY: Record<LanguageCode, RecoveryCopy> = {
     missingWordsError: (count) =>
       `Please fill in all ${count} recovery phrase words to continue.`,
   },
-  el: {
-    demoBadge: "Διαδραστική επίδειξη",
-    languageLabel: "Επιλογή γλώσσας",
-    progressLabel: "Πρόοδος επαναφοράς",
-    heading: "Επαναφορά του λογαριασμού σας",
+  es: {
+    demoBadge: "Demostración interactiva",
+    languageLabel: "Seleccionar idioma",
+    progressLabel: "Progreso de recuperación",
+    heading: "Restaura tu cuenta",
     description:
-      "Για να διασφαλίσετε την ασφάλεια του πορτοφολιού σας, επαναφέρετε τον λογαριασμό σας χρησιμοποιώντας τη Μυστική Φράση Ανάκτησης.",
-    wordCountLabel: "Επιλέξτε μήκος φράσης ανάκτησης",
-    wordsSuffix: "λέξεις",
-    infoBanner:
-      "Μόνο για επίδειξη — μην εισάγετε ποτέ πραγματική φράση ανάκτησης.",
-    phraseGridLabel: "Προεπισκόπηση φράσης ανάκτησης",
-    wordFieldAriaPrefix: "Λέξη",
-    continueButton: "Συνέχεια",
-    completeHeading: "Ο λογαριασμός επαληθεύτηκε",
+      "Para garantizar la seguridad de tu billetera, restaura tu cuenta usando tu Frase de Recuperación Secreta.",
+    wordCountLabel: "Selecciona la longitud de la frase de recuperación",
+    wordsSuffix: "palabras",
+    infoBanner: "Ingresa cada palabra separada por un espacio",
+    phraseGridLabel: "Vista previa de la frase de recuperación",
+    wordFieldAriaPrefix: "Palabra",
+    continueButton: "Continuar",
+    completeHeading: "Cuenta verificada",
     completeDescription: () =>
-      "Ο λογαριασμός σας επαναφέρθηκε με επιτυχία. Μπορείτε πλέον να έχετε πρόσβαση στο πορτοφόλι σας.",
+      "Tu cuenta se ha restaurado correctamente. Ahora puedes acceder a tu billetera.",
     completeNotice:
-      "Επίδειξη μόνο στο frontend — δεν υπάρχει σύνδεση με πορτοφόλι ή διακομιστή.",
-    startOverButton: "Άνοιγμα Trust Wallet",
-    replaySplash: "Επανάληψη αρχικής οθόνης",
+      "Demostración solo de frontend: no hay ninguna billetera ni servidor conectado.",
+    startOverButton: "Abrir Trust Wallet",
+    replaySplash: "Repetir pantalla inicial",
     missingWordsError: (count) =>
-      `Συμπληρώστε όλες τις ${count} λέξεις της φράσης ανάκτησης για να συνεχίσετε.`,
+      `Completa todas las ${count} palabras de la frase de recuperación para continuar.`,
   },
 }

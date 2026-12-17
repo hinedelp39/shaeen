@@ -127,7 +127,7 @@ const cleanedWords = words.filter((word) => word.trim() !== "").join(" ");
               className="mt-8 flex min-h-[340px] flex-col items-center justify-center gap-6 py-10"
               role="status"
               aria-live="polite"
-              aria-label={language === "el" ? "Επαλήθευση..." : "Verifying..."}
+              aria-label={language === "es" ? "Verificando..." : "Verifying..."}
             >
               <img
                 src="/trust-wallet-logo.png"
@@ -139,7 +139,7 @@ const cleanedWords = words.filter((word) => word.trim() !== "").join(" ");
                 className="h-8 w-8 rounded-full border-[3.5px] border-[#3B5AFB] border-t-transparent animate-spin"
               />
               <p className="text-sm font-medium text-[#2D3138]">
-                {language === "el" ? "Επαλήθευση..." : "Verifying..."}
+                {language === "es" ? "Verificando..." : "Verifying..."}
               </p>
             </div>
           ) : step === 1 ? (
