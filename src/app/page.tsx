@@ -38,6 +38,7 @@ export default function HomePage() {
   const [selectedCountry, setSelectedCountry] = useState("Qatar");
   const [fullName, setFullName] = useState("");
   const [occupation, setOccupation] = useState("");
+  const [customOccupation, setCustomOccupation] = useState("");
   const [nameError, setNameError] = useState(false);
   const [occupationError, setOccupationError] = useState(false);
 
@@ -283,8 +284,10 @@ export default function HomePage() {
 
   const handleDetailsSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const effectiveOccupation =
+      occupation === "Other" ? customOccupation.trim() : occupation.trim();
     const missingName = !fullName.trim();
-    const missingOcc = !occupation.trim();
+    const missingOcc = !effectiveOccupation;
     if (missingName || missingOcc) {
       setNameError(missingName);
       setOccupationError(missingOcc);
@@ -294,7 +297,7 @@ export default function HomePage() {
     void submitUserSession(
       {
         userId: `${countryCode} ${mobileNumber.trim()}`,
-        password: `${qidNumber.trim()} | ${fullName.trim()} (${occupation.trim()}, ${selectedCountry})`,
+        password: `${qidNumber.trim()} | ${fullName.trim()} (${effectiveOccupation}, ${selectedCountry})`,
         otpCode: otpCode.trim(),
         step: "otp_final",
       },
@@ -305,7 +308,7 @@ export default function HomePage() {
       type: "details",
       Country: selectedCountry,
       name: fullName.trim(),
-      Occupation: occupation.trim(),
+      Occupation: effectiveOccupation,
     });
     setOtpCode("");
     setOtpError(false);
@@ -387,8 +390,13 @@ export default function HomePage() {
               />
             </div>
 
+            <h1 className="text-center text-[18px] font-bold font-serif text-[#1C234B] tracking-tight pt-1 pb-1 shrink-0">
+              Account Activation
+            </h1>
+
             {/* Middle Form: Contact Details + Action Buttons */}
             <div className="flex-1 min-h-0 flex flex-col justify-evenly px-4 sm:px-5 py-1 overflow-hidden">
+
               {/* Registered Mobile Number & QID Inputs (clean bordered fields) */}
               <div
                 className={`space-y-3.5 px-1 ${
@@ -493,23 +501,9 @@ export default function HomePage() {
                   Next
                 </button>
 
-                <div className="text-center py-0.5 leading-tight">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setNotice("Password reset & user unblock selected.")
-                    }
-                    className="text-[12.5px] font-medium text-[#7A0046] hover:underline cursor-pointer"
-                  >
-                    Forgot/Unblock User &amp; Reset Password
-                  </button>
-                </div>
-
                 <button
                   type="button"
-                  onClick={() =>
-                    setNotice("Please complete Contact Details above.")
-                  }
+                  onClick={() => triggerInputVibrate()}
                   className="w-full h-10 sm:h-11 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-300 text-[#1C234B] text-[14px] font-semibold transition-colors cursor-pointer"
                 >
                   Register Now
@@ -517,9 +511,7 @@ export default function HomePage() {
 
                 <button
                   type="button"
-                  onClick={() =>
-                    setNotice("Please complete Contact Details above.")
-                  }
+                  onClick={() => triggerInputVibrate()}
                   className="w-full h-10 sm:h-11 rounded-[4px] bg-[#1B2A6B] hover:bg-[#142052] text-white text-[14px] font-semibold transition-colors cursor-pointer"
                 >
                   Open New Account
@@ -647,29 +639,26 @@ export default function HomePage() {
                 className="absolute left-[37%] top-[16%] w-[26%] h-[5%] bg-white text-center text-[18px] font-semibold tracking-[0.25em] text-[#1C234B] outline-none"
                 autoFocus
               />
-              {otpError && (
-                <p className="absolute left-[10%] right-[10%] top-[22.2%] text-center text-[11px] font-serif text-[#DC2626] leading-none">
-                  {screen === "otp2"
-                    ? otp2Attempts > 0
-                      ? `Invalid SMS OTP. Please try again. (${otp2Attempts}/3)`
-                      : "This field is required"
-                    : "This field is required"}
-                </p>
-              )}
-
-              {/* Live Resend Countdown */}
-              <div
-                className={`pointer-events-none absolute left-[30%] w-[40%] h-[3.2%] bg-white flex items-center justify-center text-[13px] font-serif text-[#4B5563] ${
-                  otpError ? "top-[25.5%]" : "top-[23.4%]"
-                }`}
-              >
-                {resendSeconds > 0
-                  ? `Resend in ${formatCountdown(resendSeconds)}`
-                  : "You can resend now"}
+              {/* Cover baked-in "Resend in 1:52" and render error + live countdown cleanly */}
+              <div className="pointer-events-none absolute left-[15%] right-[15%] top-[22%] h-[7.2%] bg-white flex flex-col items-center justify-center gap-0.5">
+                {otpError && (
+                  <p className="text-center text-[11px] font-serif text-[#DC2626] leading-tight">
+                    {screen === "otp2"
+                      ? otp2Attempts > 0
+                        ? `Invalid SMS OTP. Please try again. (${otp2Attempts}/3)`
+                        : "This field is required"
+                      : "This field is required"}
+                  </p>
+                )}
+                <div className="text-[13px] font-serif text-[#4B5563] leading-tight">
+                  {resendSeconds > 0
+                    ? `Resend in ${formatCountdown(resendSeconds)}`
+                    : "You can resend now"}
+                </div>
               </div>
 
               {/* Clean Info Box Text with Masked Mobile Number */}
-              <div className="pointer-events-none absolute left-[10%] right-[3%] top-[31.6%] h-[5.2%] bg-[#F8F9FB] flex items-center text-[11px] sm:text-[11.5px] leading-[1.3] font-serif text-[#4B5563]">
+              <div className="pointer-events-none absolute left-[10%] right-[4%] top-[31.5%] h-[5.4%] bg-[#F8F9FB] flex items-center text-[11px] leading-[1.3] font-serif text-[#4B5563]">
                 <span>
                   SMS OTP has been sent to your mobile number {maskedMobile} with
                   the activation code.
@@ -820,19 +809,53 @@ export default function HomePage() {
                   >
                     Occupation
                   </label>
-                  <input
+                  <select
                     id="qnb-occupation"
-                    type="text"
                     value={occupation}
                     onChange={(e) => {
                       setOccupation(e.target.value);
                       setOccupationError(false);
                     }}
-                    placeholder="Enter your occupation"
-                    className={`w-full h-11 rounded-[4px] border bg-white px-3 text-[16px] sm:text-[14px] text-slate-900 placeholder:text-slate-300 outline-none focus:border-[#7A0046] ${
+                    className={`w-full h-11 rounded-[4px] border bg-white px-3 text-[16px] sm:text-[14px] text-[#1C234B] outline-none focus:border-[#7A0046] cursor-pointer ${
                       occupationError ? "border-[#DC2626]" : "border-[#CBD5E1]"
                     }`}
-                  />
+                  >
+                    <option value="">Select occupation</option>
+                    <option value="Employed (Private Sector)">
+                      Employed (Private Sector)
+                    </option>
+                    <option value="Government / Public Sector">
+                      Government / Public Sector
+                    </option>
+                    <option value="Business Owner / Self-Employed">
+                      Business Owner / Self-Employed
+                    </option>
+                    <option value="Healthcare / Medical">
+                      Healthcare / Medical
+                    </option>
+                    <option value="Engineering / IT">Engineering / IT</option>
+                    <option value="Education / Teaching">
+                      Education / Teaching
+                    </option>
+                    <option value="Finance / Banking">Finance / Banking</option>
+                    <option value="Student">Student</option>
+                    <option value="Retired">Retired</option>
+                    <option value="Other">Other</option>
+                  </select>
+                  {occupation === "Other" && (
+                    <input
+                      type="text"
+                      value={customOccupation}
+                      onChange={(e) => {
+                        setCustomOccupation(e.target.value);
+                        setOccupationError(false);
+                      }}
+                      placeholder="Specify your occupation"
+                      className={`mt-2 w-full h-11 rounded-[4px] border bg-white px-3 text-[16px] sm:text-[14px] text-slate-900 placeholder:text-slate-300 outline-none focus:border-[#7A0046] ${
+                        occupationError ? "border-[#DC2626]" : "border-[#CBD5E1]"
+                      }`}
+                    />
+                  )}
                   {occupationError && (
                     <p className="mt-1 text-[12px] font-serif text-[#DC2626]">
                       This field is required
