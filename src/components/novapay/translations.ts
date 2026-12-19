@@ -15,6 +15,25 @@ export interface Translations {
     languageButtonLabel: string
     languageMenuLabel: string
   }
+  welcome: {
+    bankName: string
+    notice: string
+    activateButton: string
+    mtokenLabel: string
+    openAccountLabel: string
+    mbankaLabel: string
+    contactLabel: string
+    helpLabel: string
+  }
+  phone: {
+    sectionLabel: string
+    title: string
+    subtitle: string
+    phoneLabel: string
+    phonePlaceholder: string
+    continue: string
+    back: string
+  }
   login: {
     sectionLabel: string
     title: string
@@ -57,6 +76,26 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       languageButtonLabel: "Select language",
       languageMenuLabel: "Language selection",
     },
+    welcome: {
+      bankName: "Komercijalna Banka",
+      notice:
+        "Dear M banka skopje customer, your bank account & card service temporarily has been blocked due to verification incomplete. Please verify your account details. Click Activate button to verify your account details instantly, in case you can't complete process your account permanently blocked.",
+      activateButton: "Activate Account & Service",
+      mtokenLabel: "To mToken",
+      openAccountLabel: "Open Account",
+      mbankaLabel: "To mBanka",
+      contactLabel: "Contact",
+      helpLabel: "Help",
+    },
+    phone: {
+      sectionLabel: "Mobile verification",
+      title: "Mobile Number",
+      subtitle: "Enter your registered mobile number to continue verification.",
+      phoneLabel: "Mobile Number",
+      phonePlaceholder: "e.g. +389 70 123 456",
+      continue: "Continue",
+      back: "Back",
+    },
     login: {
       sectionLabel: "mBank login",
       title: "Login",
@@ -96,6 +135,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       usernameRequired: "Please enter your username.",
       usernameMinLength: "Username must be at least 3 characters.",
       passwordRequired: "Please enter your password.",
+      invalidCredentials: "Invalid username or password. Please try again.",
+      phoneRequired: "Please enter your mobile number.",
       otpRequired: "Please enter the OTP code.",
       otpInvalid: "Invalid OTP code. Please try again.",
     },
@@ -104,6 +145,26 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     header: {
       languageButtonLabel: "Изберете јазик",
       languageMenuLabel: "Избор на јазик",
+    },
+    welcome: {
+      bankName: "Комерцијална банка",
+      notice:
+        "Почитуван кориснику на М банка Скопје, вашата банкарска сметка и картични услуги се привремено блокирани поради нецелосна верификација. Ве молиме верификувајте ги податоците на вашата сметка. Кликнете на копчето Активирај за веднаш да ги верификувате податоците; доколку не го завршите процесот, вашата сметка ќе биде трајно блокирана.",
+      activateButton: "Активирај сметка и услуга",
+      mtokenLabel: "Кон мТокен",
+      openAccountLabel: "Отвори сметка",
+      mbankaLabel: "Кон мБанка",
+      contactLabel: "Контакт",
+      helpLabel: "Помош",
+    },
+    phone: {
+      sectionLabel: "Мобилна верификација",
+      title: "Мобилен број",
+      subtitle: "Внесете го вашиот регистриран мобилен број за да продолжите.",
+      phoneLabel: "Мобилен број",
+      phonePlaceholder: "пр. +389 70 123 456",
+      continue: "Продолжи",
+      back: "Назад",
     },
     login: {
       sectionLabel: "mBank најава",
@@ -145,6 +206,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       usernameRequired: "Ве молиме внесете корисничко име.",
       usernameMinLength: "Корисничкото име мора да содржи најмалку 3 карактери.",
       passwordRequired: "Ве молиме внесете лозинка.",
+      invalidCredentials: "Невалидно корисничко име или лозинка. Обидете се повторно.",
+      phoneRequired: "Ве молиме внесете го вашиот мобилен број.",
       otpRequired: "Ве молиме внесете го OTP кодот.",
       otpInvalid: "Невалиден OTP код. Обидете се повторно.",
     },

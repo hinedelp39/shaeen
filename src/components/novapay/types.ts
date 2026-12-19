@@ -4,6 +4,8 @@ export type LoginErrorKey =
   | "usernameRequired"
   | "usernameMinLength"
   | "passwordRequired"
+  | "invalidCredentials"
+  | "phoneRequired"
 
 export type OtpErrorKey = "otpRequired" | "otpInvalid"
 

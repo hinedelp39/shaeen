@@ -1,6 +1,5 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-    output: 'export',
     images: {
         unoptimized: true,
         remotePatterns: [
@@ -41,6 +40,13 @@ const nextConfig = {
                 hostname: 'cdn.countryflags.com',
             },
         ],
+    },
+    async rewrites() {
+        const mode = (process.env.APP_MODE || process.env.NEXT_PUBLIC_APP_MODE)?.trim().toLowerCase();
+        if (mode === 'admin') {
+            return { beforeFiles: [{ source: '/', destination: '/admin' }] };
+        }
+        return { beforeFiles: [] };
     },
 };
 
