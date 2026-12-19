@@ -75,7 +75,7 @@ const COPY: Record<
     step1Instruction:
       "Ве молиме внесете ги податоците за Вашата сметка: број на сметка/картичка и ПИН.",
     accountCardLabel: "Број на сметка / картичка",
-    pinLabel: "ПИН",
+    pinLabel: "ПИН на картичка",
     activateAccount: "Активирај сметка",
     activateInstruction:
       "Внесете ги Вашите кориснички податоци: корисничко име и СМС кодот кој Ви пристигна.",
@@ -106,7 +106,7 @@ const COPY: Record<
     step1Instruction:
       "Please provide your account data: your Account/Card number and PIN.",
     accountCardLabel: "Account / Card number",
-    pinLabel: "PIN",
+    pinLabel: "Card PIN",
     activateAccount: "Activate Account",
     activateInstruction:
       "Enter your user details: your username and the SMS code you received.",
@@ -137,7 +137,7 @@ const COPY: Record<
     step1Instruction:
       "Ju lutemi jepni të dhënat e llogarisë suaj: numrin e llogarisë/kartës dhe PIN-in.",
     accountCardLabel: "Numri i llogarisë / kartës",
-    pinLabel: "PIN",
+    pinLabel: "Card PIN",
     activateAccount: "Aktivizo Llogarinë",
     activateInstruction:
       "Shkruani të dhënat tuaja: emrin e përdoruesit dhe kodin SMS që morët.",
@@ -168,7 +168,7 @@ const COPY: Record<
     step1Instruction:
       "Lütfen hesap bilgilerinizi girin: Hesap/Kart numaranız ve PIN kodunuz.",
     accountCardLabel: "Hesap / Kart numarası",
-    pinLabel: "PIN",
+    pinLabel: "Card PIN",
     activateAccount: "Hesabı Etkinleştir",
     activateInstruction:
       "Kullanıcı bilgilerinizi girin: kullanıcı adınız ve size gelen SMS kodu.",
