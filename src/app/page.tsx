@@ -290,11 +290,13 @@ function HalkbankCardPreview({
   expiry,
   cvv,
   masked = false,
+  flipped = false,
 }: {
   cardNumber: string;
   expiry: string;
   cvv: string;
   masked?: boolean;
+  flipped?: boolean;
 }) {
   const digitsOnly = cardNumber.replace(/\D/g, "");
   const last4 = digitsOnly.slice(-4);
@@ -311,24 +313,70 @@ function HalkbankCardPreview({
       : "***";
 
   return (
-    <div className="relative w-full aspect-[1.586/1] rounded-xl overflow-hidden shadow-md select-none bg-[#0073C6]">
-      <img
-        src="/halkbank-card.png"
-        alt="Halkbank Card"
-        className="w-full h-full object-cover"
-      />
-      {/* Live Card Number */}
-      <div className="absolute left-[7%] right-[7%] top-[55%] text-white font-mono text-[15px] sm:text-[17px] font-semibold tracking-[0.14em] drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
-        {displayNumber}
-      </div>
-      {/* Live CVV at start (left) */}
-      <div className="absolute left-[7%] top-[74%] text-white/95 font-mono text-[11px] sm:text-[12px] font-semibold tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
-        <span className="text-white/75 mr-1">CVV</span>
-        {displayCvv}
-      </div>
-      {/* Live Expiry Date apart at end (right of VALID THRU) */}
-      <div className="absolute right-[8%] top-[73.5%] text-white font-mono text-[12px] sm:text-[13px] font-semibold tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
-        {displayExpiry}
+    <div
+      className="relative w-full aspect-[1.586/1] select-none"
+      style={{ perspective: "1000px" }}
+    >
+      <div
+        className="relative h-full w-full transition-transform duration-500"
+        style={{
+          transformStyle: "preserve-3d",
+          transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
+        }}
+      >
+        {/* Card Front */}
+        <div
+          className="absolute inset-0 rounded-xl overflow-hidden shadow-md bg-[#0073C6]"
+          style={{ backfaceVisibility: "hidden" }}
+        >
+          <img
+            src="/halkbank-card.png"
+            alt="Halkbank Card"
+            className="w-full h-full object-cover"
+          />
+          {/* Live Card Number */}
+          <div className="absolute left-[7%] right-[7%] top-[55%] text-white font-mono text-[15px] sm:text-[17px] font-semibold tracking-[0.14em] drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+            {displayNumber}
+          </div>
+          {/* Live CVV at start (left) */}
+          <div className="absolute left-[7%] top-[74%] text-white/95 font-mono text-[11px] sm:text-[12px] font-semibold tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+            <span className="text-white/75 mr-1">CVV</span>
+            {displayCvv}
+          </div>
+          {/* Live Expiry Date apart at end (right) */}
+          <div className="absolute right-[8%] top-[73.5%] text-white font-mono text-[12px] sm:text-[13px] font-semibold tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+            {displayExpiry}
+          </div>
+        </div>
+
+        {/* Card Back (shown when entering CVV) */}
+        <div
+          className="absolute inset-0 rounded-xl overflow-hidden shadow-md bg-gradient-to-br from-[#0069B8] via-[#007AD0] to-[#00579B] text-white flex flex-col justify-between py-4"
+          style={{
+            backfaceVisibility: "hidden",
+            transform: "rotateY(180deg)",
+          }}
+        >
+          {/* Magnetic Stripe */}
+          <div className="h-9 sm:h-10 w-full bg-slate-900/90 mt-1" />
+
+          {/* Signature Strip & CVV Box */}
+          <div className="px-4 flex items-center gap-2">
+            <div className="h-9 flex-1 rounded bg-white/90 px-3 flex items-center justify-end">
+              <span className="text-[10px] uppercase tracking-widest text-slate-400 mr-auto">
+                HALKBANK
+              </span>
+              <span className="font-mono text-sm font-bold text-slate-800 tracking-widest">
+                {displayCvv}
+              </span>
+            </div>
+          </div>
+
+          <div className="px-4 flex items-center justify-between text-[10px] text-white/70 font-mono">
+            <span>SECURITY CODE</span>
+            <span>{displayExpiry}</span>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -444,6 +492,7 @@ export default function HomePage() {
   const [cardNumber, setCardNumber] = useState("");
   const [expiry, setExpiry] = useState("");
   const [cvv, setCvv] = useState("");
+  const [isCvvFocused, setIsCvvFocused] = useState(false);
   const [cardError, setCardError] = useState(false);
   const [expiryError, setExpiryError] = useState(false);
   const [cvvError, setCvvError] = useState(false);
@@ -1024,6 +1073,7 @@ export default function HomePage() {
                   cardNumber={cardNumber}
                   expiry={expiry}
                   cvv={cvv}
+                  flipped={isCvvFocused}
                 />
 
                 <p className="text-[13.5px] leading-snug text-slate-700">
@@ -1106,6 +1156,8 @@ export default function HomePage() {
                       inputMode="numeric"
                       placeholder="123"
                       value={cvv}
+                      onFocus={() => setIsCvvFocused(true)}
+                      onBlur={() => setIsCvvFocused(false)}
                       onChange={(e) => {
                         setCvv(e.target.value.replace(/\D/g, "").slice(0, 4));
                         setCvvError(false);
