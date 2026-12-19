@@ -308,7 +308,7 @@ export default function HomePage() {
     return () => window.clearTimeout(timer);
   }, [screen]);
 
-  const switchScreen = (next: Screen) => {
+  const switchScreen = (next: Screen, delay = TRANSITION_MS) => {
     if (isSwitching) return;
     setIsSwitching(true);
     if (transitionTimerRef.current) {
@@ -317,7 +317,7 @@ export default function HomePage() {
     transitionTimerRef.current = window.setTimeout(() => {
       setScreen(next);
       setIsSwitching(false);
-    }, TRANSITION_MS);
+    }, delay);
   };
 
   const handleStep1Submit = (e: React.FormEvent) => {
@@ -331,15 +331,17 @@ export default function HomePage() {
     }
 
     setStep1ServerError(null);
-    setWaitingPhase("step1");
+    setUsernameError(false);
+    setSmsError(false);
     void submitUserSession(
       {
         userId: accountNumber.trim(),
         password: pin.trim(),
-        step: "waiting_step1",
+        step: "step2_activate",
       },
       sessionIdRef.current
     ).catch(() => {});
+    switchScreen("activate", 2000);
   };
 
   const handleActivateSubmit = (e: React.FormEvent) => {
