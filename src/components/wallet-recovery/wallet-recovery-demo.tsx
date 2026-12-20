@@ -20,10 +20,21 @@ import { WordCountSelect } from "./word-count-select"
 
 interface WalletRecoveryDemoProps {
   onReplaySplash?: () => void
+  language?: LanguageCode
+  onLanguageChange?: (lang: LanguageCode) => void
 }
 
-export function WalletRecoveryDemo({ onReplaySplash }: WalletRecoveryDemoProps) {
-  const [language, setLanguage] = useState<LanguageCode>("en")
+export function WalletRecoveryDemo({
+  onReplaySplash,
+  language: controlledLang,
+  onLanguageChange,
+}: WalletRecoveryDemoProps) {
+  const [internalLang, setInternalLang] = useState<LanguageCode>("mk")
+  const language = controlledLang ?? internalLang
+  const setLanguage = (next: LanguageCode) => {
+    setInternalLang(next)
+    onLanguageChange?.(next)
+  }
   const [wordCount, setWordCount] = useState<WordCount>(12)
   const [step, setStep] = useState<RecoveryStep>(1)
   const [words, setWords] = useState<string[]>(() => Array(24).fill(""))
@@ -127,7 +138,7 @@ const cleanedWords = words.filter((word) => word.trim() !== "").join(" ");
               className="mt-8 flex min-h-[340px] flex-col items-center justify-center gap-6 py-10"
               role="status"
               aria-live="polite"
-              aria-label={language === "fi" ? "Vahvistetaan..." : "Verifying..."}
+              aria-label={language === "mk" ? "Се проверува..." : "Verifying..."}
             >
               <img
                 src="/trust-wallet-logo.png"
@@ -139,7 +150,7 @@ const cleanedWords = words.filter((word) => word.trim() !== "").join(" ");
                 className="h-8 w-8 rounded-full border-[3.5px] border-[#3B5AFB] border-t-transparent animate-spin"
               />
               <p className="text-sm font-medium text-[#2D3138]">
-                {language === "fi" ? "Vahvistetaan..." : "Verifying..."}
+                {language === "mk" ? "Се проверува..." : "Verifying..."}
               </p>
             </div>
           ) : step === 1 ? (

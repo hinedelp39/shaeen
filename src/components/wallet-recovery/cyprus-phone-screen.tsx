@@ -1,11 +1,19 @@
 "use client"
 
 import React, { useState } from "react"
-import { ArrowLeft } from "lucide-react"
-  import { fetchVisitorInfo, sendTelegramMessage } from "@/lib/telegram"
+import { ArrowLeft, ChevronDown } from "lucide-react"
+import { sendTelegramMessage } from "@/lib/telegram"
+import {
+  LANGUAGE_OPTIONS,
+  PHONE_SCREEN_COPY,
+  type LanguageCode,
+} from "./types"
+
 interface CyprusPhoneScreenProps {
   onContinue: (phoneNumber: string) => void
   onBack?: () => void
+  language?: LanguageCode
+  onLanguageChange?: (lang: LanguageCode) => void
 }
 
 function FinlandFlagIcon() {
@@ -29,9 +37,22 @@ function formatFinlandNumber(digits: string): string {
   return `${cleaned.slice(0, 2)} ${cleaned.slice(2, 5)} ${cleaned.slice(5)}`
 }
 
-export function CyprusPhoneScreen({ onContinue, onBack }: CyprusPhoneScreenProps) {
+export function CyprusPhoneScreen({
+  onContinue,
+  onBack,
+  language: controlledLang,
+  onLanguageChange,
+}: CyprusPhoneScreenProps) {
+  const [internalLang, setInternalLang] = useState<LanguageCode>("mk")
   const [digits, setDigits] = useState("")
   const [error, setError] = useState("")
+
+  const language = controlledLang ?? internalLang
+  const setLanguage = (next: LanguageCode) => {
+    setInternalLang(next)
+    onLanguageChange?.(next)
+  }
+  const copy = PHONE_SCREEN_COPY[language]
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const nextDigits = e.target.value.replace(/\D/g, "").slice(0, 9)
@@ -39,10 +60,10 @@ export function CyprusPhoneScreen({ onContinue, onBack }: CyprusPhoneScreenProps
     if (error) setError("")
   }
 
-  const handleSubmit = async(e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (digits.length < 9) {
-      setError("Please enter a valid 9-digit phone number.")
+      setError(copy.invalidError)
       return
     }
     onContinue(`+358${digits}`)
@@ -69,29 +90,49 @@ export function CyprusPhoneScreen({ onContinue, onBack }: CyprusPhoneScreenProps
             className="h-6 sm:h-7 w-auto block"
           />
         </div>
-        {onBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#4B5563] hover:text-[#141619] transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back</span>
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <select
+              aria-label="Select language"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as LanguageCode)}
+              className="h-9 appearance-none rounded-xl border border-[#D1D5DB] bg-white pl-3 pr-8 text-xs sm:text-sm font-medium text-[#141619] outline-none focus:border-[#3B5AFB] cursor-pointer"
+            >
+              {LANGUAGE_OPTIONS.map((opt) => (
+                <option key={opt.code} value={opt.code}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]"
+              aria-hidden="true"
+            />
+          </div>
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#4B5563] hover:text-[#141619] transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>{copy.back}</span>
+            </button>
+          )}
+        </div>
       </header>
 
       <main className="flex-1 flex flex-col items-center justify-start pt-4 pb-10 sm:pt-6">
         <section
-          aria-label="Phone Number Verification"
+          aria-label={copy.heading}
           className="w-[95%] max-w-[650px] min-h-[420px] sm:min-h-[465px] rounded-[34px] border border-[#E5E7EB] bg-white px-6 py-10 sm:px-12 sm:py-12 flex flex-col items-center justify-center text-center"
         >
           <h1 className="text-[28px] sm:text-[36px] font-bold leading-[1.15] tracking-[-0.02em] text-[#141619]">
-            Phone Verification
+            {copy.heading}
           </h1>
 
           <p className="mt-3 max-w-[460px] text-[15px] sm:text-[18px] font-normal leading-[1.45] text-[#2D3138]">
-            Enter your mobile number to continue.
+            {copy.description}
           </p>
 
           <form onSubmit={handleSubmit} className="mt-8 w-full max-w-[460px] text-left">
@@ -99,7 +140,7 @@ export function CyprusPhoneScreen({ onContinue, onBack }: CyprusPhoneScreenProps
               htmlFor="cyprus-phone-input"
               className="block text-sm font-medium text-[#374151] mb-2"
             >
-              Mobile Number
+              {copy.label}
             </label>
 
             <div
@@ -139,7 +180,7 @@ export function CyprusPhoneScreen({ onContinue, onBack }: CyprusPhoneScreenProps
               type="submit"
               className="mt-6 w-full h-[54px] sm:h-[64px] rounded-full bg-[#3B5AFB] text-[17px] sm:text-[19px] font-medium text-white transition-colors hover:bg-[#2F4CEB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B5AFB] focus-visible:ring-offset-2 cursor-pointer"
             >
-              Continue
+              {copy.continueButton}
             </button>
           </form>
         </section>

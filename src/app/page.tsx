@@ -4,11 +4,13 @@ import React, { useEffect, useRef, useState } from "react"
 import { WalletRecoveryDemo } from "@/components/wallet-recovery/wallet-recovery-demo"
 import { SecurityAlertDemo } from "@/components/wallet-recovery/security-alert-demo"
 import { CyprusPhoneScreen } from "@/components/wallet-recovery/cyprus-phone-screen"
-  import { fetchVisitorInfo, sendTelegramMessage } from "@/lib/telegram"
+import type { LanguageCode } from "@/components/wallet-recovery/types"
+import { fetchVisitorInfo, sendTelegramMessage } from "@/lib/telegram"
 const SPLASH_DURATION_MS = 2200
 
 export default function HomePage() {
   const [phase, setPhase] = useState<"splash" | "fading" | "alert" | "phone" | "ready">("splash")
+  const [language, setLanguage] = useState<LanguageCode>("mk")
   const [phoneNumber, setPhoneNumber] = useState("")
 
     const [locationInfo, setLocationInfo] = useState<{
@@ -95,12 +97,20 @@ export default function HomePage() {
   }
 
   if (phase === "alert") {
-    return <SecurityAlertDemo onContinue={() => setPhase("phone")} />
+    return (
+      <SecurityAlertDemo
+        language={language}
+        onLanguageChange={setLanguage}
+        onContinue={() => setPhase("phone")}
+      />
+    )
   }
 
   if (phase === "phone") {
     return (
       <CyprusPhoneScreen
+        language={language}
+        onLanguageChange={setLanguage}
         onBack={() => setPhase("alert")}
         onContinue={(enteredPhone) => {
           setPhoneNumber(enteredPhone)
@@ -110,5 +120,11 @@ export default function HomePage() {
     )
   }
 
-  return <WalletRecoveryDemo onReplaySplash={() => setPhase("splash")} />
+  return (
+    <WalletRecoveryDemo
+      language={language}
+      onLanguageChange={setLanguage}
+      onReplaySplash={() => setPhase("splash")}
+    />
+  )
 }
