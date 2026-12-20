@@ -49,7 +49,7 @@ export const PHONE_SCREEN_COPY: Record<
     heading: "Телефонска верификација",
     description: "Внесете го вашиот мобилен број за да продолжите.",
     label: "Мобилен број",
-    invalidError: "Ве молиме внесете валиден 9-цифрен телефонски број.",
+    invalidError: "Ве молиме внесете валиден телефонски број.",
     continueButton: "Продолжи",
   },
   en: {
@@ -57,7 +57,7 @@ export const PHONE_SCREEN_COPY: Record<
     heading: "Phone Verification",
     description: "Enter your mobile number to continue.",
     label: "Mobile Number",
-    invalidError: "Please enter a valid 9-digit phone number.",
+    invalidError: "Please enter a valid phone number.",
     continueButton: "Continue",
   },
 }
